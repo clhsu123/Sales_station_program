@@ -17,7 +17,7 @@ Sales Station is a local workspace for technical sales. Use it to track customer
 
 ## Where your data lives
 
-AI helped build the program. This GitHub repository contains the program and fictional test data. Sales Station runs on your computer. For real sales work, link your approved local workspace folder and keep live records there.
+AI helped build the program. This public GitHub repository contains the program, the shared slide library, and fictional tracker data. Sales Station runs on your computer. Keep real accounts and project progress in your approved local workspace folder.
 # Sales Station
 
 Run index.html in desktop Chrome or Edge. The two andes-data folders in this
@@ -57,12 +57,16 @@ in `decks/_images`. The audit reports differing copies.
 
 ### Shared slide library
 
-Keep the checkout together when opening `index.html`. The app loads the active
-region's Master, Success Stories, FAE content and referenced artwork from
-`shared-library/korea.js` or `shared-library/japan.js`, without a server. Use
-Git to update those files. Change a record's `publishedRevision` when editing it
-in Git so the browser can distinguish the incoming revision. Existing browser
-edits are retained as local drafts. Browser changes do not push to GitHub.
+Open **Decks** for the Master, or **Knowledge → FAE library / Success stories**
+for the shared reference material. These work on first launch without linking a
+workspace. The sources are `shared-library/korea.js` and `shared-library/japan.js`.
+The app uses an embedded copy when a source file cannot load, so the shared
+library also opens from a standalone `index.html`. Keep the full folder for
+features such as PowerPoint export.
+
+After changing a shared record in Git, bump its `publishedRevision` and run
+`python tools/embed-shared-library.py` to refresh the embedded copy before
+committing. Browser edits remain local drafts.
 
 Connect your outside-the-checkout KR or JP folder for real accounts and project
 progress. The bundled KR and JP example folders are for simulation. Existing
