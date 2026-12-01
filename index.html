@@ -1716,7 +1716,15 @@ body.region-jp .btn.primary:hover{background:#6f181f}
 .ss-count a{font-weight:700;margin-left:2px}
 .ss-fl .ss-manage{margin-left:auto;font-weight:700;font-size:12.5px;white-space:nowrap}
 .chip.click.custom{border:1px dashed #9bb0c8}
-.ss-card .ss-lab-pen{margin-left:2px;color:var(--mute);padding:2px 6px}
+.ss-card .ss-lab-pen{display:inline-grid;place-items:center;flex:none;width:26px;height:26px;min-height:0;margin-left:2px;padding:0;color:var(--mute)}
+.ss-card .ss-lab-pen .ico{display:block;width:14px;height:14px;margin:0}
+.ss-export-options{display:grid;gap:8px;border:0;padding:0;margin:0}
+.ss-export-options label{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.ss-export-options label:has(:checked){border-color:var(--navy)}
+.ss-export-options label:has(:disabled){opacity:.55;cursor:default}
+.ss-export-options input{width:auto;flex:none;margin-top:4px}
+.ss-export-options small{display:block;color:var(--mute);margin-top:2px}
+.ss-export-stage{position:fixed;left:-15000px;top:0;width:1280px;height:720px;pointer-events:none}
 .ss-lab-drop{position:relative;display:inline-block}
 .ss-lab-list{position:absolute;top:100%;left:0;z-index:6;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(22,46,122,.16);min-width:200px;padding:4px;margin-top:4px;max-height:220px;overflow:auto}
 .ss-lab-list div{padding:6px 8px;border-radius:6px;font-size:12.5px;font-weight:600;color:var(--navy);cursor:pointer}
@@ -8667,7 +8675,7 @@ function firstSlide(c){ return (c.deck && c.deck.slides || []).find(s => !s.hidd
 function chips(c){
   const app = ((c.labels && c.labels.app) || []).map(l => `<span class="chip">${esc(ST.labelOf(l))}</span>`).join('');
   const ip = ((c.labels && c.labels.ip) || []).map(l => `<span class="chip ss-ip">${esc(l)}</span>`).join('');
-  return app + ip + `<button type="button" class="btn ico sm ss-lab-pen" data-labs-edit title="${esc(T('Edit labels', '태그 편집'))}">✎</button>`;
+  return app + ip + `<button type="button" class="btn ico sm ss-lab-pen" data-labs-edit title="${esc(T('Edit labels', '태그 편집', '編輯標籤'))}" aria-label="${esc(T('Edit labels', '태그 편집', '編輯標籤'))}">${APP.icon('edit')}</button>`;
 }
 function storyCard(c){
   const first = firstSlide(c); const n = (c.deck && c.deck.slides || []).length;
@@ -8762,7 +8770,7 @@ ST.menu = function(c){
     { label:T('Edit details', '세부 정보 편집'), icon:'edit', onClick:() => ST.openEditDetails && ST.openEditDetails(c) },
     { label:T('Present', '발표'), icon:'play', onClick:() => APP.present(c) },
     { label:T('Duplicate', '복제'), icon:'copy', onClick:() => ST.duplicate(c) },
-    { label:T('Export story file', '이야기 파일 내보내기'), icon:'down', onClick:() => APP.exportCase(c) },
+    { label:T('Export story file', '이야기 파일 내보내기', '匯出案例檔'), icon:'down', onClick:() => APP.storyExportDialog(c) },
     c.archived
       ? { label:T('Unarchive', '보관 취소'), onClick:() => ST.archiveStory(c, false) }
       : { label:T('Archive story…', '이야기 보관…'), onClick:() => ST.archiveStory(c, true) },
@@ -8965,7 +8973,7 @@ APP.panelCaseV4 = function(pb, c, done){
   });
   $('[data-a="add"]', slides).onclick = () => APP.addBlankSlide && APP.addBlankSlide();
   $('[data-a="present"]', slides).onclick = () => APP.present(c);
-  $('[data-a="exp"]', slides).onclick = () => APP.exportCase(c);
+  $('[data-a="exp"]', slides).onclick = () => APP.storyExportDialog(c);
   $('[data-a="del"]', slides).onclick = () => APP.deleteCase(c);
   box.appendChild(slides);
   pb.appendChild(box);
@@ -12735,6 +12743,106 @@ APP.FIELD.teachingNaming = function(root, slide){
     });
   }
   renderModules();
+};
+})();
+(function(){
+'use strict';
+const APP = window.APP;
+const { $, esc } = APP.util;
+const T = (en, ko, zh) => APP.T ? APP.T(en, ko, zh) : en;
+const libraries = new Map();
+function loadScript(path){
+  if(!libraries.has(path)){
+    const pending = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = path;
+      script.onload = resolve;
+      script.onerror = () => {
+        script.remove();
+        reject(new Error(T('Open the complete Sales Studio folder and try again.', 'Sales Studio 전체 폴더를 열고 다시 시도하십시오.', '請從完整的 Sales Studio 資料夾開啟程式，再試一次。')));
+      };
+      document.head.append(script);
+    }).catch(error => {
+      libraries.delete(path);
+      throw error;
+    });
+    libraries.set(path, pending);
+  }
+  return libraries.get(path);
+}
+async function exportPowerPoint(story, slides, status){
+  await APP.flush();
+  await Promise.all([
+    loadScript('vendor/pptxgenjs-4.0.1.js'),
+    loadScript('vendor/html-to-image-1.11.13.js'),
+  ]);
+  await document.fonts.ready;
+  const deck = new window.PptxGenJS();
+  deck.layout = 'LAYOUT_WIDE';
+  deck.title = APP.caseTitle(story);
+  const stage = document.createElement('div');
+  stage.className = 'ss-export-stage';
+  stage.setAttribute('aria-hidden', 'true');
+  document.body.append(stage);
+  try {
+    for(const [index, slide] of slides.entries()){
+      status.textContent = T(
+        `Preparing slide ${index + 1} of ${slides.length}…`,
+        `슬라이드 준비 중 (${index + 1}/${slides.length})…`,
+        `正在處理第 ${index + 1}／${slides.length} 張投影片…`);
+      stage.innerHTML = APP.renderSlide(slide, {case:story, lang:APP.langFor(story), page:index + 1});
+      const rendered = stage.firstElementChild;
+      // Render only the slide. Editor controls and speaker notes stay in Studio.
+      const data = await window.htmlToImage.toPng(rendered, {width:1280,height:720,pixelRatio:1.5});
+      deck.addSlide().addImage({data,x:0,y:0,w:40/3,h:7.5,altText:APP.plainText(APP.i18n.tx(slide.data?.title, APP.langFor(story)))});
+    }
+    const title = (APP.caseTitle(story) || 'success-story').replace(/[<>:"/\\|?*\x00-\x1f]/g, '-').trim();
+    await deck.writeFile({fileName:(title || 'success-story') + '.pptx',compression:true});
+  } finally {
+    stage.remove();
+  }
+}
+
+APP.storyExportDialog = function(story){
+  const slides = (story.deck?.slides || []).filter(slide => !slide.hidden);
+  const options = [
+    ['pptx', 'PPTX', T('PowerPoint with one image per slide', '슬라이드마다 이미지 한 장이 포함된 PowerPoint', 'PowerPoint，每頁為一張圖片')],
+    ['pdf', 'PDF', T('Open the browser’s Save as PDF dialog', '브라우저의 PDF 저장 대화상자 열기', '開啟瀏覽器的「另存為 PDF」視窗')],
+    ['json', 'JSON', T('Editable story file for Sales Studio import', 'Sales Studio로 다시 가져올 수 있는 편집 가능한 파일', '可匯回 Sales Studio 編輯的案例檔')],
+  ];
+  const body = document.createElement('div');
+  const marked = slides.some(slide => slide.modularSource?.confidential || slide.confidential);
+  body.innerHTML = `
+    ${marked ? `<p class="fs-info">${esc(T('Source marked Confidential. Confirm the intended audience before sharing.', '원본에 Confidential 표시가 있습니다. 공유 대상을 확인하십시오.', '來源標有 Confidential。分享前請確認收件對象。'))}</p>` : ''}
+    <fieldset class="ss-export-options">
+      <legend class="f">${esc(T('File format', '파일 형식', '檔案格式'))}</legend>
+      ${options.map(([value, label, detail]) => `<label>
+        <input type="radio" name="story-format" value="${value}" ${value === (slides.length ? 'pptx' : 'json') ? 'checked' : ''} ${!slides.length && value !== 'json' ? 'disabled' : ''}>
+        <span><strong>${label}</strong><small>${esc(detail)}</small></span>
+      </label>`).join('')}
+    </fieldset>
+    ${!slides.length ? `<p class="hint">${esc(T('Add a visible slide to export PPTX or PDF.', 'PPTX 또는 PDF로 내보내려면 표시할 슬라이드를 추가하십시오.', '加入可見的投影片後，即可匯出 PPTX 或 PDF。'))}</p>` : ''}
+    <p class="hint" role="status" data-export-status></p>`;
+  APP.modal({
+    title:T('Export story file', '이야기 파일 내보내기', '匯出案例檔'),
+    body,cls:'ss-export-dialog',
+    buttons:[
+      {label:T('Cancel', '취소', '取消'),cls:'ghost'},
+      {label:T('Continue', '계속', '繼續'),cls:'primary',onClick:async () => {
+        const format = $('input[name="story-format"]:checked', body).value;
+        if(format === 'pdf') return APP.pdfDialog(story);
+        if(format === 'json') return APP.exportCase(story);
+        const status = $('[data-export-status]', body);
+        try {
+          await exportPowerPoint(story, slides, status);
+          APP.toast(T('PowerPoint exported', 'PowerPoint 내보내기 완료', '已匯出 PowerPoint'));
+        } catch(error) {
+          status.textContent = '';
+          throw error;
+        }
+      }},
+    ],
+  });
 };
 })();
 </script>
