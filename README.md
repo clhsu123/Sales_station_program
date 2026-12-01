@@ -59,7 +59,8 @@ in `decks/_images`. The audit reports differing copies.
 
 Open **Decks** for the Master, or **Knowledge → FAE library / Success stories**
 for the shared reference material. These work on first launch without linking a
-workspace. The sources are `shared-library/korea.js` and `shared-library/japan.js`.
+workspace. Each region includes 97 success stories with 175 slides. The sources
+are [Korea](shared-library/korea.js) and [Japan](shared-library/japan.js).
 The app uses an embedded copy when a source file cannot load, so the shared
 library also opens from a standalone `index.html`. Keep the full folder for
 features such as PowerPoint export.
@@ -76,15 +77,14 @@ copies of the shared library.
 
 ### Company Profile
 
-Open **Knowledge → Company Profile** to search and preview the slide library.
+Extract the full repository and open `index.html`. **Knowledge → Company Profile**
+loads the [published catalog](shared-library/company-profile/catalog.js) on demand
+in both KR and JP, without a linked data folder. Use **Include hidden source pages**
+to browse all 357 slides, including the 25 pages hidden in the PowerPoint source.
+
 In a Master or customer deck, use **Add slide → Company Profile** to insert
 editable copies. Selected slides follow source order and carry their page and
-version. Hidden source pages are available through the filter. Inserted copies
-and their referenced images follow the deck's normal local save rules.
-
-Use **Open local catalog…** to open a Company Profile catalog JSON for the
-current session. The source catalog stays separate from sales tracker records.
-If a reviewed catalog is approved for public distribution, supply it at
-`shared-library/company-profile/catalog.js` as `window.ANDES_COMPANY_PROFILE`.
-Keep working originals, internal pages and customer progress outside the public
-checkout.
+version. Inserted copies and images follow the deck's normal local save rules.
+The [editable PowerPoint](shared-library/company-profile/Andes-Company-Profile.pptx)
+is also available. **Open local catalog…** opens an alternate catalog JSON for
+the current session.
