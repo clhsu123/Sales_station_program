@@ -5823,7 +5823,10 @@ E.panelLayers = function(pb){
       if(slide()!==s) return;
       if(isO(ref)){ const o = obj(rid(ref)); if(o) o.src = src; }
       else APP.setPath(s.data,pic.dataset.img,src);
-      full();
+      // Keep the module search input mounted when just the selected image changes.
+      APP.touch();
+      APP.renderStage();
+      A3().refreshThumb(S.sel);
     });
   };
   host.onclick = e => {
