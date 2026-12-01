@@ -2283,7 +2283,12 @@ const rawLang = (v, lang) => isBi(v) ? (v[lang] == null ? '' : String(v[lang])) 
 const needsTx = en => /[A-Za-z]/.test(String(en == null ? '' : en).replace(/<[^>]*>/g, ' ').replace(/\{\{[^}]*\}\}/g, ' ').replace(/&[a-z]+;|&#\d+;/gi, ' '));
 const toBi = v => isBi(v) ? { en: v.en == null ? '' : String(v.en), ko: v.ko == null ? '' : String(v.ko) } : { en: v == null ? '' : String(v), ko:'' };
 const isUntr = (v, lang) => lang === 'ko' && !rawLang(v, 'ko') && needsTx(rawLang(v, 'en'));
-const setBi = (v, lang, val) => { const b = toBi(v); b[lang] = val; return b; };
+const textObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const setBi = (v, lang, val) => {
+  const b = toBi(textObject(v) && !isBi(v) ? '' : v);
+  b[lang] = val;
+  return textObject(v) ? { ...v, ...b } : b;
+};
 APP.i18n = { LANGS, isBi, tx, rawLang, needsTx, toBi, isUntr, setBi };
 APP.slideLang = () => S.slideLang || 'en';
 APP.langFor = c => (c && S.view === 'editor' && S.current === c && S.slideLang) ? S.slideLang : ((c && c.lang) || 'en');
@@ -3329,7 +3334,13 @@ const { isBi, tx, rawLang, needsTx, toBi } = APP.i18n;
 APP.migrateSlide = function(s){
   let changed = false;
   APP.textPaths(s).forEach(p => { const v = APP.getPath(s.data, p);
-    if(!isBi(v) || Object.keys(v).filter(k => k !== 'img').join() !== 'en,ko' || typeof v.en !== 'string' || typeof v.ko !== 'string'){ const next = toBi(v); if(v && typeof v === 'object' && v.img) next.img = v.img; APP.setPath(s.data, p, next); changed = true; } });
+    if(!isBi(v) || typeof v.en !== 'string' || typeof v.ko !== 'string'){
+      const metadata = v && typeof v === 'object' && !Array.isArray(v);
+      const next = toBi(metadata && !isBi(v) ? '' : v);
+      APP.setPath(s.data, p, metadata ? { ...v, ...next } : next);
+      changed = true;
+    }
+  });
   if(!isBi(s.notes) || Object.keys(s.notes).join() !== 'en,ko'){ s.notes = toBi(s.notes); changed = true; }
   return changed;
 };
@@ -5780,8 +5791,7 @@ E.panelLayers = function(pb){
     editor.oninput = () => {
       const path = editor.dataset.moduleText, old = APP.getPath(s.data,path);
       const v = APP.sanitize(editor.innerHTML,{modular:!!s.modularSource});
-      const bi = APP.i18n.setBi(old && typeof old === 'object' && !APP.i18n.isBi(old) ? '' : old,S.slideLang,v);
-      APP.setPath(s.data,path,old && typeof old === 'object' ? {...old,...bi} : bi);
+      APP.setPath(s.data,path,APP.i18n.setBi(old,S.slideLang,v));
       APP.touch();
       APP.renderStage();
       A3().refreshThumb(S.sel);
