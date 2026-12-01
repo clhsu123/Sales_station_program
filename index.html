@@ -5076,6 +5076,10 @@ function boxStyle(o, z){
   } else if(o.shadow) st.push('filter:drop-shadow(0 4px 8px rgba(0,0,0,.28))');
   return st.join(';');
 }
+function canvasCellPath(i, row, col, cell){
+  const path = `objs.${i}.rows.${row}.${col}`;
+  return cell && typeof cell === 'object' && !isBi(cell) && 'text' in cell ? path + '.text' : path;
+}
 function renderObj(ctx, slide, o, i, z){
   const d = slide.data; const ed = ctx.edit;
   if((o.hidden || (o.storyBrandLogo && ctx.case.kind === 'story' && !ctx.case.logoOn)) && !ed) return '';
@@ -5092,7 +5096,7 @@ function renderObj(ctx, slide, o, i, z){
   }
   if(o.type === 'table'){
     const rows = o.rows || []; const hc = col(o.hfill, 't:navy');
-    const body = rows.map((r, ri) => `<tr class="${o.header !== false && ri === 0 ? 'hd' : ''}">${r.map((c, ci) => { const img = (c && typeof c === 'object' && c.img) ? APP.imgSrc(c.img) : ''; const inner = (img ? `<img class="fo-tbl-logo" src="${img.replace(/"/g, '&quot;')}" alt="">` : (c && typeof c === 'object' && c.img ? APP.missingImageHTML(c.img, ctx, true) : '')) + RR.E2(ctx, d, `objs.${i}.rows.${ri}.${ci}`, '', ''); const isHd = o.header !== false && ri === 0; const tdSt = (isHd ? `background:${hc};color:${autoText(o.hfill || 't:navy')}` : ((o.bfill ? `background:${col(o.bfill)};` : '') + (o.color ? `color:${col(o.color)};` : ''))) + ((o.colw && o.colw[ci]) ? `;width:${o.colw[ci]}%` : ''); return `<td style="${tdSt}" ${ed ? `data-focell="${i}.${ri}.${ci}"` : ''}>${inner}</td>`; }).join('')}</tr>`).join('');
+    const body = rows.map((r, ri) => `<tr class="${o.header !== false && ri === 0 ? 'hd' : ''}">${r.map((c, ci) => { const img = (c && typeof c === 'object' && c.img) ? APP.imgSrc(c.img) : ''; const inner = (img ? `<img class="fo-tbl-logo" src="${img.replace(/"/g, '&quot;')}" alt="">` : (c && typeof c === 'object' && c.img ? APP.missingImageHTML(c.img, ctx, true) : '')) + RR.E2(ctx, d, canvasCellPath(i, ri, ci, c), '', ''); const isHd = o.header !== false && ri === 0; const tdSt = (isHd ? `background:${hc};color:${autoText(o.hfill || 't:navy')}` : ((o.bfill ? `background:${col(o.bfill)};` : '') + (o.color ? `color:${col(o.color)};` : ''))) + ((o.colw && o.colw[ci]) ? `;width:${o.colw[ci]}%` : ''); return `<td style="${tdSt}" ${ed ? `data-focell="${i}.${ri}.${ci}"` : ''}>${inner}</td>`; }).join('')}</tr>`).join('');
     const pad = o.cellPad;
     const padCss = pad == null ? '' : (Array.isArray(pad) ? pad.map(n => (+n || 0) + 'px').join(' ') : ((+pad || 0) + 'px'));
     const tblSt = `font-size:${o.fs || 16}px`
@@ -5161,7 +5165,7 @@ APP.textPaths = function(slide){
   const out = _tp(slide); const objs = (slide.data && slide.data.objs) || [];
   objs.forEach((o, i) => { if(!o) return;
     if(o.text != null && (typeof o.text === 'string' || isBi(o.text))) out.push(`objs.${i}.text`);
-    if(o.type === 'table') (o.rows || []).forEach((r, ri) => r.forEach((c, ci) => out.push(`objs.${i}.rows.${ri}.${ci}`))); });
+    if(o.type === 'table') (o.rows || []).forEach((r, ri) => r.forEach((c, ci) => out.push(canvasCellPath(i, ri, ci, c)))); });
   return out;
 };
 
