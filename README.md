@@ -73,3 +73,18 @@ progress. The bundled KR and JP example folders are for simulation. Existing
 customer-specific decks can contain project progress and stay in their existing
 local workspace. Neither Git pull nor the application deletes existing local
 copies of the shared library.
+
+### Company Profile
+
+Open **Knowledge → Company Profile** to search and preview the slide library.
+In a Master or customer deck, use **Add slide → Company Profile** to insert
+editable copies. Selected slides follow source order and carry their page and
+version. Hidden source pages are available through the filter. Inserted copies
+and their referenced images follow the deck's normal local save rules.
+
+Use **Open local catalog…** to open a Company Profile catalog JSON for the
+current session. The source catalog stays separate from sales tracker records.
+If a reviewed catalog is approved for public distribution, supply it at
+`shared-library/company-profile/catalog.js` as `window.ANDES_COMPANY_PROFILE`.
+Keep working originals, internal pages and customer progress outside the public
+checkout.

@@ -1848,6 +1848,28 @@ body.region-jp .btn.primary:hover{background:#6f181f}
 .slide .asset-missing code{display:block;max-width:100%;font:12px/1.3 monospace;overflow-wrap:anywhere;word-break:break-word;}
 .slide .asset-missing-compact{display:inline-flex;width:auto;min-width:50px;max-width:100%;height:auto;padding:4px;font-size:12px;border-width:1px;vertical-align:middle;}
 .slide .asset-missing-compact code{font-size:9px;}
+/* Company Profile library and Add slide picker */
+.cp-head,.cp-controls,.cp-footer{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 16px}
+.cp-head{justify-content:space-between}
+.cp-head h2{margin:0}
+.cp-controls[hidden]{display:none}
+.cp-controls input[type=search]{max-width:360px}
+.cp-controls select{max-width:280px}
+.cp-load{position:relative;cursor:pointer}
+.cp-load input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+.cp-load:focus-within{outline:2px solid var(--blue);outline-offset:3px}
+.cp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
+.cp-card{overflow:hidden}
+.cp-card .cinfo{padding:10px 14px}
+.cp-thumb,.cp-preview{position:relative;display:block;width:100%;aspect-ratio:16/9;overflow:hidden;background:var(--bg);border:none;padding:0}
+.cp-thumb{cursor:pointer}
+.cp-preview{max-width:960px;margin:auto}
+.cp-thumb>.scaler,.cp-preview>.scaler{pointer-events:none}
+.cp-thumb:focus-visible{outline:2px solid var(--blue);outline-offset:-3px}
+.cp-pick{padding:0 14px 12px}
+.cp-mark{color:#974419;font-size:12px;font-weight:700}
+.cp-footer{margin:16px 0 0;justify-content:center}
+.cp-footer [data-profile-insert]{margin-left:auto}
 </style>
 
 <style id="workspace-appearance-css">
@@ -2302,7 +2324,7 @@ const S = APP.S = { cases: [], images: new Map(), meta: {}, current: null, sel: 
 APP.getCase = id => S.cases.find(c => c.id === id);
 APP.imgSrc = function(ref){
   if(!ref) return '';
-  if(ref.startsWith('a:') || ref.startsWith('u:')) return S.images.get(ref.slice(2)) || APP.publishedImages?.[ref.slice(2)] || ASSETS[ref.slice(2)] || '';
+  if(ref.startsWith('a:') || ref.startsWith('u:')) return S.images.get(ref.slice(2)) || APP.publishedImages?.[ref.slice(2)] || APP.profileImages?.[ref.slice(2)] || ASSETS[ref.slice(2)] || '';
   return ref;
 };
 const imgSrc = APP.imgSrc;
@@ -3795,21 +3817,22 @@ function renderLibrary(){
   const lb = S.meta.lastBackup; const days = lb ? Math.floor((Date.now() - lb) / 86400000) : null;
   const warn = customers.length && (days == null || days > 14) ? `<span class="backup-warn">${days == null ? 'No backup yet' : `Last backup ${days} days ago`} — click “Backup all” to save a copy</span>` : (lb ? `<span class="hint">Last backup: ${new Date(lb).toLocaleDateString()}</span>` : '');
   const mFirst = m.deck.slides.find(s => !s.hidden) || m.deck.slides[0];
-  const knowledge = libState.view === 'fae' || libState.view === 'stories';
-  const brand = libState.view === 'stories' ? ['Knowledge · Success stories', 'Reusable customer success stories'] : libState.view === 'fae' ? ['Knowledge · FAE library', 'Cores, software and solutions for FAEs'] : ['Decks', 'Customer decks and the master sales deck'];
+  const profile = libState.view === 'company-profile';
+  const knowledge = profile || libState.view === 'fae' || libState.view === 'stories';
+  const brand = profile ? ['Knowledge · ' + APP.companyProfile.title(), ''] : libState.view === 'stories' ? ['Knowledge · Success stories', 'Reusable customer success stories'] : libState.view === 'fae' ? ['Knowledge · FAE library', 'Cores, software and solutions for FAEs'] : ['Decks', 'Customer decks and the master sales deck'];
   root.innerHTML = `<div class="topbar">${topWave()}<div class="brand">${APP.brandImage('andes-logo', 'brand-logo', 'Andes')}<div>${brand[0]}<small>${brand[1]}</small></div></div><div class="grow"></div>
     <span class="savestate"></span>${warn}
  ${APP.uiSeg()}
     <button class="btn" id="lb-import" title="Import a single case (.andescase.json) or a backup">${icon('up')} Import</button>
     <button class="btn" id="lb-backup" title="Download a backup of all cases and images">${icon('save')} Backup all</button>
     <button class="btn" id="lb-restore">${icon('archive')} Restore</button>
-    ${libState.view === 'stories' ? '' : `<button class="btn primary" id="lb-new">${icon('plus')} New customer</button>`}</div>
+    ${profile || libState.view === 'stories' ? '' : `<button class="btn primary" id="lb-new">${icon('plus')} New customer</button>`}</div>
     <div class="lib-main">${APP.DB.ok ? '' : '<div class="backup-warn" style="margin-bottom:12px">This browser blocked local storage (IndexedDB). Changes will be lost when the tab closes — use Backup all, or open the file in Chrome/Edge.</div>'}
       ${knowledge ? '' : `<div class="master-card"><div class="mthumb" style="position:relative">${mFirst ? thumbHTML(m, mFirst, 224) : ''}</div><div class="grow"><h2>Master sales deck ${APP.koBadge(m)}</h2>
         <p>The company template every new customer case starts from — ${m.deck.slides.length} slides, ${(m.facts || []).length} key figures. Edit it to change future cases; existing cases keep their own copy.</p>
         <div class="row wrap"><button class="btn" id="m-open">${icon('edit')} Edit master</button><button class="btn" id="m-present">${icon('play')} Present</button><button class="btn" id="m-pdf" title="Choose English or Korean">${icon('print')} Export PDF</button><button class="btn" id="m-export">${icon('down')} Export</button></div></div></div>`}
-      <div class="sect-h"><div class="seg lbview" id="lb-view" role="tablist"><button data-v="cases" role="tab" class="${libState.view === 'cases' ? 'on' : ''}">${APP.uiLang() === 'ko' ? '고객 케이스' : 'Customer cases'}</button><button data-v="fae" role="tab" class="${libState.view === 'fae' ? 'on' : ''}">${APP.uiLang() === 'ko' ? 'FAE 라이브러리' : 'FAE library'}</button><button data-v="stories" role="tab" class="${libState.view === 'stories' ? 'on' : ''}">${APP.uiLang() === 'ko' ? '성공 사례' : 'Success stories'}</button></div>${libState.view === 'cases' ? `<span class="hint">${APP.uiLang() === 'ko' ? `${list.length}개 표시 · 전체 ${customers.length}개` : `${list.length} shown · ${customers.length} total`}</span>` : ''}</div>
-      ${libState.view === 'fae' && APP.faeLibraryHTML ? APP.faeLibraryHTML() : libState.view === 'stories' && APP.storyLibraryHTML ? APP.storyLibraryHTML() : `
+      <div class="sect-h"><div class="seg lbview" id="lb-view" role="tablist"><button data-v="cases" role="tab" class="${libState.view === 'cases' ? 'on' : ''}">${APP.uiLang() === 'ko' ? '고객 케이스' : 'Customer cases'}</button><button data-v="fae" role="tab" class="${libState.view === 'fae' ? 'on' : ''}">${APP.uiLang() === 'ko' ? 'FAE 라이브러리' : 'FAE library'}</button><button data-v="stories" role="tab" class="${libState.view === 'stories' ? 'on' : ''}">${APP.uiLang() === 'ko' ? '성공 사례' : 'Success stories'}</button><button data-v="company-profile" role="tab" aria-selected="${profile}" class="${profile ? 'on' : ''}">${esc(APP.companyProfile.title())}</button></div>${libState.view === 'cases' ? `<span class="hint">${APP.uiLang() === 'ko' ? `${list.length}개 표시 · 전체 ${customers.length}개` : `${list.length} shown · ${customers.length} total`}</span>` : ''}</div>
+      ${profile ? '<section id="company-profile"></section>' : libState.view === 'fae' && APP.faeLibraryHTML ? APP.faeLibraryHTML() : libState.view === 'stories' && APP.storyLibraryHTML ? APP.storyLibraryHTML() : `
       <div class="lib-tools"><input type="search" id="lb-q" placeholder="Search company, case or presenter…" value="${esc(libState.q)}"></div>
       ${list.length ? `<div class="cards">${list.map(caseCard).join('')}</div>` : `<div class="lib-empty">${customers.length ? 'No cases match your search.' : 'No customer cases yet.<br><br><button class="btn primary" id="lb-new2">' + icon('plus') + ' Create your first customer case</button>'}</div>`}`}</div>`;
   setSaveStateLabel(); APP.bindUiSeg(root);
@@ -3820,6 +3843,7 @@ function renderLibrary(){
   const md = $('#m-pdf', root); if(md) md.onclick = e => { e.stopPropagation(); APP.menu(e.currentTarget, pdfItems(m)); };
   const me = $('#m-export', root); if(me) me.onclick = () => APP.exportCase(m);
   $$('#lb-view [data-v]', root).forEach(b => b.onclick = () => { libState.view = b.dataset.v; APP.showLibrary(); });
+  if(profile){ APP.companyProfile.bind($('#company-profile', root)); return; }
   if(libState.view === 'fae' && APP.bindFaeLibrary){ APP.bindFaeLibrary(root); return; }
   if(libState.view === 'stories' && APP.bindStoryLibrary){ APP.bindStoryLibrary(root); return; }
   const q = $('#lb-q', root); q.oninput = () => { libState.q = q.value; renderLibrary(); const nq = $('#lb-q'); nq.focus(); nq.setSelectionRange(nq.value.length, nq.value.length); };
@@ -4174,10 +4198,12 @@ function openGallery(){
   const storyOn = !!(APP.stories && APP.stories.galleryEnabled && APP.stories.galleryEnabled(c));
   if(storyOn) tabs.push('Success stories');
   const storyTab = storyOn ? tabs.length - 1 : -1;
+  const profileTab = tabs.push(APP.companyProfile.title()) - 1;
   const body = document.createElement('div');
   body.innerHTML = `<div class="ptabs" style="margin:-6px 0 14px">${tabs.map((t, i) => `<button data-t="${i}" class="${i ? '' : 'on'}">${t}</button>`).join('')}</div><div id="gal"></div>`;
   const mdl = APP.modal({ title:'Add slide', body, cls:'wide' });
   const draw = t => { $$('[data-t]', body).forEach(b => b.classList.toggle('on', +b.dataset.t === t)); const g = $('#gal', body);
+    if(t === profileTab){ APP.companyProfile.bind(g,c,mdl); return; }
     if(storyOn && t === storyTab && APP.stories.drawGallery){ APP.stories.drawGallery(g, mdl, c); return; }
     if(t === 0) g.innerHTML = `<div class="hint" style="margin-top:0">All layouts use the Andes palette, footer and fonts. Insert after slide ${S.sel + 1}.</div><div class="gallery">${APP.GALLERY_ORDER.map(k => `<div class="gitem" data-l="${k}"><div class="gt">${APP.thumbHTML(tmpCase, fake(k), 250)}</div><div class="gn">${esc(L[k].name)}</div><div class="gd">${esc(L[k].desc)}</div></div>`).join('')}</div>`;
     else g.innerHTML = `<div class="hint" style="margin-top:0">Copy slides from the current master deck into this case (useful after the master roadmap or figures were updated). Key figures render with this case’s values.</div><div class="gallery">${m.deck.slides.map((s, i) => `<div class="gitem" data-m="${i}"><div class="gt">${APP.thumbHTML(tmpCase, s, 250)}</div><div class="gn">${i + 1}. ${esc(APP.plainText(APP.resolve(APP.i18n.tx(s.data.title, S.slideLang), { tokens: APP.tokenMap(c) })) || L[s.layout].name)}</div></div>`).join('')}</div>`;
@@ -7609,14 +7635,14 @@ APP.navHTML = navHTML;
 
 /* ---------------- routing ---------------- */
 APP.go = function(v, opts={}){ if(!VIEWS.includes(base(v))) v = 'home';
-  if(base(v) === 'decks' || base(v) === 'knowledge'){ const rest = String(v).split('/').slice(1).join('/'); APP.libState.view = base(v) === 'decks' ? 'cases' : (rest === 'stories' ? 'stories' : 'fae'); APP.showLibrary(); return; }
+  if(base(v) === 'decks' || base(v) === 'knowledge'){ const rest = String(v).split('/').slice(1).join('/'); APP.libState.view = base(v) === 'decks' ? 'cases' : (rest === 'stories' || rest === 'company-profile' ? rest : 'fae'); APP.showLibrary(); return; }
   APP.flush && APP.flush(); S.view = 'studio'; S.studioView = base(v); S.studioParam = decodeURIComponent(String(v).split('/').slice(1).join('/')); S.current = null;
   $('#editor').classList.add('hidden'); $('#library').classList.add('hidden'); $('#studio').classList.remove('hidden');
   const hv = S.studioParam ? base(v) + '/' + encodeURIComponent(S.studioParam) : base(v); if(location.hash !== '#' + hv) history.pushState(null, '', '#' + hv);
   paintNav({ project:'projects', account:'accounts', accounts:'accounts' }[base(v)] || base(v)); render(); if(!opts.keepScroll) $('#studio').scrollTop = 0; };
 const _show = APP.showLibrary;
 APP.showLibrary = function(){ const r = _show.apply(this, arguments); $('#studio').classList.add('hidden');
-  const v = APP.libState.view === 'stories' ? 'knowledge/stories' : APP.libState.view === 'fae' ? 'knowledge' : 'decks'; if(location.hash !== '#' + v) history.pushState(null, '', '#' + v); paintNav(base(v)); return r; };
+  const v = APP.libState.view === 'company-profile' ? 'knowledge/company-profile' : APP.libState.view === 'stories' ? 'knowledge/stories' : APP.libState.view === 'fae' ? 'knowledge' : 'decks'; if(location.hash !== '#' + v) history.pushState(null, '', '#' + v); paintNav(base(v)); return r; };
 const _open = APP.openEditor;
 APP.openEditor = function(){ $('#studio').classList.add('hidden'); const n = $('#appnav'); if(n) n.classList.add('hidden'); document.body.classList.remove('has-nav'); return _open.apply(this, arguments); };
 const _refresh = APP.refresh;
@@ -12865,6 +12891,295 @@ APP.storyExportDialog = function(story){
     ],
   });
 };
+})();
+</script>
+<script>
+/* Company Profile library. Preview source slides and insert independent canvas copies. */
+(function(){
+'use strict';
+const APP = window.APP;
+const { $, $$, clone, esc, uid } = APP.util;
+const S = APP.S;
+const T = (en, ko, zh) => APP.T(en, ko, zh);
+const title = () => T('Company Profile', '회사 소개', '公司簡介');
+const pageSize = 12;
+const state = { catalog:null, pending:null, mode:null };
+const idPattern = /^[a-z0-9][a-z0-9_.-]{0,149}$/i;
+const safeId = value => typeof value === 'string' && idPattern.test(value) && !['__proto__','prototype','constructor'].includes(value);
+const imagePattern = /^data:image\/(?:png|jpeg|jpg|webp|gif|bmp|svg\+xml|avif);base64,[a-z0-9+/=\s]+$/i;
+const objectTypes = new Set(['shape', 'text', 'line', 'image', 'table']);
+function text(value){ return APP.i18n.tx(value || '', APP.uiLang()); }
+function label(s){ return APP.plainText(text(s.title || s.data.sourceTitle || s.data.title)) || T('Untitled slide', '제목 없는 슬라이드', '未命名投影片'); }
+function description(s){ return String(s.profileSource.section || ''); }
+function escapeLanguage(value){
+  if(value && typeof value === 'object'){
+    return Object.fromEntries(['en','ko','zh'].map(lang => [lang, APP.sanitize(String(value[lang] || ''), {modular:true})]));
+  }
+  return APP.sanitize(String(value || ''), {modular:true});
+}
+function isImage(src){ return typeof src === 'string' && (imagePattern.test(src) || /^[au]:[a-z0-9][a-z0-9_.-]{0,149}$/i.test(src)); }
+async function prepareCatalog(value){
+  if(!value || value.schema !== 3 || !safeId(value.id) || !Array.isArray(value.slides) || !value.images || typeof value.images !== 'object'){
+    throw new Error(T('Invalid Company Profile catalog.', '회사 소개 카탈로그가 올바르지 않습니다.', '公司簡介目錄格式無效。'));
+  }
+  const images = Object.create(null);
+  const assetIds = new Map();
+  const stamp = uid('profile-') + '-';
+  const encoder = new TextEncoder();
+  for(const [id, asset] of Object.entries(value.images)){
+    const image = typeof asset === 'string' ? asset : asset?.data;
+    if(!safeId(id) || typeof image !== 'string' || !imagePattern.test(image)) throw new Error('Invalid Company Profile image: ' + id);
+    // Stable content IDs reuse pictures inserted in previous sessions.
+    const hash = crypto.subtle ? new Uint8Array(await crypto.subtle.digest('SHA-256',encoder.encode(image))) : null;
+    const scoped = hash ? 'profile-' + Array.from(hash,n=>n.toString(16).padStart(2,'0')).join('') : stamp + assetIds.size;
+    assetIds.set(id,scoped);
+    images[scoped] = image;
+  }
+  const mapImage = ref => {
+    if(!ref) return '';
+    if(!isImage(ref)) throw new Error('Company Profile images must be embedded in the catalog.');
+    if(ref.startsWith('data:')) return ref;
+    const scoped = assetIds.get(ref.slice(2));
+    if(scoped) return 'u:' + scoped;
+    if(!APP.imgSrc(ref)) throw new Error('Missing Company Profile image: ' + ref);
+    return ref;
+  };
+  const ids = new Set(), clean = value.slides.map(s => {
+    if(!s || !safeId(s.id) || ids.has(s.id) || s.layout !== 'canvas' || !Array.isArray(s.data?.objs)){
+      throw new Error('Invalid or duplicate Company Profile slide.');
+    }
+    ids.add(s.id);
+    const source = s.profileSource || {};
+    const confidential = !!(source.confidential || s.confidential || s.modularSource?.confidential);
+    const d = s.data;
+    const objIds=new Set();
+    const objs = d.objs.map(obj => {
+      if(!obj || !objectTypes.has(obj.type) || !safeId(obj.id) || objIds.has(obj.id)) throw new Error('Invalid or duplicate Company Profile slide object: ' + s.id);
+      objIds.add(obj.id);
+      const o = {...obj};
+      // The canvas renderer uses these properties in attributes and SVG paths.
+      for(const k of ['x','y','w','h','x1','x2','y1','y2','lw','op','fs','lh','pad','padL','rad','rot','tdLh','sourceArrowScale']){
+        if(o[k] != null){ const n = Number(o[k]); if(!Number.isFinite(n)) throw new Error('Invalid Company Profile object geometry.'); o[k] = n; }
+      }
+      for(const k of ['color','fill','line','hfill','bfill']){
+        if(o[k] != null && !/^(?:none|#[a-f0-9]{3,8}|t:[a-z0-9_-]+|rgba?\([\d.,%\s]+\))$/i.test(o[k])){
+          throw new Error('Invalid Company Profile color: ' + o[k]);
+        }
+      }
+      for(const k of ['align','valign','fit','shape','kind','dash','head','tail']){
+        if(o[k] != null && !/^[a-z0-9_-]{1,30}$/i.test(o[k])) throw new Error('Invalid Company Profile drawing option.');
+      }
+      if(o.font != null) o.font = String(o.font).replace(/[<>"{};\\]/g, '');
+      if(o.d != null) o.d = String(o.d).replace(/[^A-Za-z0-9 .,\-]/g, '');
+      if(o.vb != null) o.vb = Array.isArray(o.vb) ? o.vb.map(n => Number(n) || 0) : undefined;
+      if(o.colw != null) o.colw = Array.isArray(o.colw) ? o.colw.map(n=>Number(n) || 0) : [];
+      for(const k of ['a','b']) if(o[k] && (!safeId(o[k].id) || (o[k].site && !/^[trlbc]$/.test(o[k].site)))) delete o[k];
+      if(o.shape && !(Object.hasOwn(window.ANDES_SHAPES.items,o.shape) || /^(?:rect|rrect|ellipse|pill|custom)$/.test(o.shape))) o.shape='rect';
+      if(Array.isArray(o.pts)) o.pts = o.pts.map(point => [Number(point?.[0]) || 0, Number(point?.[1]) || 0]);
+      if(o.text != null) o.text = escapeLanguage(o.text);
+      if(o.src != null) o.src = mapImage(o.src);
+      if(o.type === 'table'){
+        if(!Array.isArray(o.rows) || o.rows.some(row => !Array.isArray(row))) throw new Error('Invalid Company Profile table.');
+        o.rows = o.rows.map(row => row.map(cell => {
+          if(cell && typeof cell === 'object' && !Array.isArray(cell) && (cell.img || cell.core || cell.text)){
+            return {...cell, img:mapImage(cell.img), core:cell.core ? String(cell.core) : '', text:escapeLanguage(cell.text)};
+          }
+          return escapeLanguage(cell);
+        }));
+      }
+      // Do not apply story-specific logo rules when previewing profile pages.
+      delete o.storyBrandLogo;
+      return o;
+    });
+    return {
+      id:s.id, layout:'canvas', title:escapeLanguage(s.title || d.sourceTitle || d.title),
+      notes:escapeLanguage(s.notes), hidden:!!s.hidden, confidential,
+      modularSource:{confidential},
+      profileSource:{
+        page:Number(source.page) || ids.size, section:String(source.section || ''), confidential,
+        sourceSlideId:source.sourceSlideId == null ? '' : String(source.sourceSlideId),
+        sourceMarkedConfidential:!!source.sourceMarkedConfidential, redrawnSample:!!source.redrawnSample,
+        reviewRequired:!!source.reviewRequired, reviewNote:String(source.reviewNote || ''),
+      },
+      data:{title:escapeLanguage(d.title || d.sourceTitle), sourceTitle:escapeLanguage(d.sourceTitle || d.title), background:d.background, objs},
+    };
+  });
+  return { id:value.id, title:String(value.title || title()), revision:String(value.revision || ''), slides:clean, images };
+}
+async function activate(value, mode){
+  const catalog=await prepareCatalog(value);
+  if(mode==='published' && state.mode==='local') return state.catalog;
+  state.mode=mode;
+  state.catalog=catalog;
+  APP.profileImages=catalog.images;
+  return catalog;
+}
+function loadPublication(){
+  if(state.catalog) return Promise.resolve(state.catalog);
+  if(state.pending) return state.pending;
+  if(window.ANDES_COMPANY_PROFILE){
+    state.pending=Promise.resolve().then(()=>state.catalog || activate(window.ANDES_COMPANY_PROFILE,'published'));
+    return state.pending;
+  }
+  state.pending=new Promise(resolve => {
+    const script=document.createElement('script');
+    script.src='./shared-library/company-profile/catalog.js';
+    script.onload=()=>resolve(window.ANDES_COMPANY_PROFILE || null);
+    script.onerror=()=>{script.remove();resolve(null);};
+    document.head.appendChild(script);
+  }).then(value => state.catalog || (value ? activate(value,'published') : null));
+  return state.pending;
+}
+function sourceCase(catalog, includeHidden=false){
+  return {
+    id:catalog.id, kind:'company-profile', name:catalog.title, settings:{},
+    deck:{slides:includeHidden ? catalog.slides : catalog.slides.filter(slide => !slide.hidden)},
+  };
+}
+function preview(catalog, slide){
+  const fake=sourceCase(catalog,true), host=document.createElement('div');
+  host.className='cp-preview';
+  host.innerHTML=APP.thumbHTML(fake,slide,960);
+  APP.modal({ title:label(slide), body:host, cls:'wide', buttons:[{label:T('Close','닫기','關閉')}] });
+  const scale=()=>{ const inner=$('.scaler',host); if(inner) inner.style.transform='scale('+host.clientWidth / 1280+')'; };
+  new ResizeObserver((_, watcher)=>{if(!host.isConnected) watcher.disconnect();else scale();}).observe(host);
+  requestAnimationFrame(scale);
+}
+async function insert(catalog, slides, target, mdl){
+  if(!slides.length || target!==S.current) return;
+  if(!await APP.confirmStoryInsertion(slides,target) || target!==S.current || !mdl.el.isConnected) return;
+  const copies=slides.map(source=>{
+    const copy=clone(source);
+    copy.id=uid('s');
+    copy.hidden=false;
+    copy.profileFrom={profileId:catalog.id,slideId:source.id,revision:catalog.revision};
+    if(APP.migrateSlide) APP.migrateSlide(copy);
+    return copy;
+  });
+  // Save just the image assets referenced by the insertion, alongside the deck.
+  // Previewing a local catalog does not write any of its contents to desk storage.
+  const refs=new Set(copies.flatMap(slide=>APP.imageReferences(slide).map(ref=>ref.id)));
+  for(const id of refs){
+    const image=catalog.images[id];
+    if(!image || S.images.has(id)) continue;
+    await APP.DB.put('images',{id,data:image,name:id});
+    S.images.set(id,image);
+    (S.imageNames ||= {})[id]=id;
+  }
+  if(target!==S.current || !mdl.el.isConnected) return;
+  const at=S.sel+1;
+  target.deck.slides.splice(at,0,...copies);
+  S.sel=at;
+  APP.touch(target);
+  await APP.flush();
+  mdl.close();
+  APP.renderEditorAll();
+}
+function bind(host, target=null, mdl=null){
+  const selection=new Set();
+  let query='', section='', archived=false, page=0;
+  host.innerHTML=`
+    <div class="cp-head">
+      <div><h2>${esc(title())}</h2><div class="hint" data-profile-status role="status"></div></div>
+      <label class="btn sm cp-load">${esc(T('Open local catalog…','로컬 카탈로그 열기…','開啟本機目錄…'))}
+        <input type="file" accept=".json,application/json" data-profile-load aria-label="${esc(T('Open local Company Profile catalog','로컬 회사 소개 카탈로그 열기','開啟本機公司簡介目錄'))}">
+      </label>
+    </div>
+    <div class="cp-controls" hidden>
+      <input type="search" data-profile-search placeholder="${esc(T('Search slides…','슬라이드 검색…','搜尋投影片…'))}" aria-label="${esc(T('Search Company Profile','회사 소개 검색','搜尋公司簡介'))}">
+      <select data-profile-section aria-label="${esc(T('Section','섹션','章節'))}"></select>
+      <label class="toggle cp-hidden"><input type="checkbox" data-profile-hidden> ${esc(T('Include hidden source pages','숨긴 원본 페이지 포함','包含原稿隱藏頁'))}</label>
+    </div>
+    <div data-profile-content></div>`;
+  const status=$('[data-profile-status]',host), content=$('[data-profile-content]',host), controls=$('.cp-controls',host);
+  const chapter=$('[data-profile-section]',host);
+  const statusText=text=>{status.textContent=text;};
+  function draw(){
+    const catalog=state.catalog;
+    controls.hidden=!catalog;
+    if(!catalog){
+      content.innerHTML=`<div class="lib-empty">${esc(T('No published catalog is available. Open a Company Profile catalog JSON to browse slides in this session.', '게시된 카탈로그가 없습니다. 이 세션에서 슬라이드를 보려면 회사 소개 JSON을 여십시오.', '目前沒有已發布的目錄。開啟本機的公司簡介 JSON，即可在這次使用期間瀏覽投影片。'))}</div>`;
+      return;
+    }
+    const fake=sourceCase(catalog,true), key=query.trim().toLocaleLowerCase();
+    const matching=catalog.slides.filter(slide=>(archived || !slide.hidden) && (!section || description(slide)===section) &&
+      (!key || [label(slide),description(slide),String(slide.profileSource.page)].some(value=>value.toLocaleLowerCase().includes(key))));
+    const max=Math.max(0,Math.ceil(matching.length/pageSize)-1);
+    page=Math.min(page,max);
+    const cards=matching.slice(page*pageSize,(page+1)*pageSize);
+    const total=matching.length;
+    content.innerHTML=`
+      ${cards.length ? `<div class="cp-grid">${cards.map(slide=>`<article class="ccard cp-card" data-profile-id="${esc(slide.id)}">
+        <button type="button" class="cp-thumb" data-profile-preview aria-label="${esc(T('Preview','미리 보기','預覽')+' '+label(slide))}">${APP.thumbHTML(fake,slide,216)}</button>
+        <div class="cinfo"><strong>${esc(label(slide))}</strong><div class="hint">${esc(String(slide.profileSource.page))}${description(slide) ? ' · '+esc(description(slide)) : ''}
+        ${slide.hidden ? ' · '+esc(T('Hidden source page','숨긴 원본 페이지','原稿隱藏頁')) : ''}</div>
+        ${slide.confidential ? '<div class="cp-mark">Confidential</div>' : ''}
+        ${slide.profileSource.reviewRequired ? `<div class="cp-mark" title="${esc(slide.profileSource.reviewNote)}">${esc(T('Review needed','검토 필요','待確認'))}</div>` : ''}</div>
+        ${target ? `<label class="toggle cp-pick"><input type="checkbox" data-profile-pick value="${esc(slide.id)}"${selection.has(slide.id) ? ' checked' : ''}> ${esc(T('Select','선택','選取'))}</label>` : ''}
+      </article>`).join('')}</div>` : `<div class="lib-empty">${esc(T('No slides match your filters.', '조건에 맞는 슬라이드가 없습니다.', '沒有符合篩選條件的投影片。'))}</div>`}
+      <div class="cp-footer">
+        <button type="button" class="btn sm" data-profile-prev${page ? '' : ' disabled'}>${esc(T('Previous','이전','上一頁'))}</button>
+        <span class="hint">${total ? page*pageSize+1 : 0}–${Math.min(total,(page+1)*pageSize)} / ${total}</span>
+        <button type="button" class="btn sm" data-profile-next${page<max ? '' : ' disabled'}>${esc(T('Next','다음','下一頁'))}</button>
+        ${target ? `<button type="button" class="btn primary" data-profile-insert${selection.size ? '' : ' disabled'}>${esc(T('Insert selected','선택한 슬라이드 삽입','插入已選投影片'))} (${selection.size})</button>` : ''}
+      </div>`;
+    $$('.cp-thumb',content).forEach(button=>{
+      const fit=()=>{const scaler=$('.scaler',button);if(scaler&&button.clientWidth)scaler.style.transform='scale('+button.clientWidth/1280+')';};
+      requestAnimationFrame(fit);
+    });
+    $$('[data-profile-id]',content).forEach(card=>{
+      const id=card.dataset.profileId, slide=catalog.slides.find(s=>s.id===id);
+      $('[data-profile-preview]',card).onclick=()=>preview(catalog,slide);
+      const pick=$('[data-profile-pick]',card);
+      if(pick) pick.onchange=()=>{
+        if(pick.checked) selection.add(id); else selection.delete(id);
+        const add=$('[data-profile-insert]',content);
+        add.disabled=!selection.size;
+        add.textContent=T('Insert selected','선택한 슬라이드 삽입','插入已選投影片')+' ('+selection.size+')';
+      };
+    });
+    $('[data-profile-prev]',content).onclick=()=>{page--;draw();};
+    $('[data-profile-next]',content).onclick=()=>{page++;draw();};
+    const add=$('[data-profile-insert]',content);
+    if(add) add.onclick=async()=>{
+      add.disabled=true;
+      try { await insert(catalog,catalog.slides.filter(slide=>selection.has(slide.id)),target,mdl); }
+      catch(error){ APP.toast(error.message || String(error),{err:true}); }
+      finally { if(add.isConnected) add.disabled=!selection.size; }
+    };
+  }
+  function ready(){
+    const catalog=state.catalog;
+    const sections=catalog ? [...new Set(catalog.slides.map(description).filter(Boolean))] : [];
+    chapter.innerHTML=`<option value="">${esc(T('All sections','모든 섹션','全部章節'))}</option>`+
+      sections.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');
+    chapter.value=section;
+    statusText(catalog ? (state.mode==='local' ? T('Local catalog · this session','로컬 카탈로그 · 현재 세션','本機目錄 · 本次使用') : catalog.title) : '');
+    draw();
+  }
+  $('[data-profile-search]',host).oninput=e=>{query=e.target.value;page=0;draw();};
+  chapter.onchange=e=>{section=e.target.value;page=0;draw();};
+  $('[data-profile-hidden]',host).onchange=e=>{archived=e.target.checked;page=0;draw();};
+  $('[data-profile-load]',host).onchange=async e=>{
+    const file=e.target.files[0];
+    e.target.value='';
+    if(!file) return;
+    try{
+      statusText(T('Opening catalog…','카탈로그를 여는 중…','正在開啟目錄…'));
+      await activate(JSON.parse(await file.text()),'local');
+      section='';page=0;selection.clear();ready();
+    }catch(error){ ready(); APP.toast(error.message || String(error),{err:true}); }
+  };
+  if(state.catalog) ready();
+  else {
+    statusText(T('Loading slides…','슬라이드 불러오는 중…','載入投影片中…'));
+    loadPublication().then(()=>{if(host.isConnected)ready();}).catch(error=>{
+      if(!host.isConnected) return;
+      ready();APP.toast(error.message || String(error),{err:true});
+    });
+  }
+}
+APP.companyProfile={title,bind};
 })();
 </script>
 <script type="application/octet-stream" id="shared-library-offline">
