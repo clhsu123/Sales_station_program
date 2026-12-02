@@ -9,6 +9,7 @@ import re
 
 ROOT = Path(__file__).resolve().parents[1]
 DESIGN = "profile-light-1"
+MIGRATED_DESIGNS = {DESIGN, "andes-brand-2026-12"}
 PAPER = "#F5F8F7"
 GOLD = "#BB8A35"
 COLORS = {
@@ -145,7 +146,7 @@ def clarity_modules(slide, objs):
 
 def restyle_slide(slide):
     data = slide["data"]
-    if slide["layout"] != "canvas" or data.get("storyDesign") == DESIGN:
+    if slide["layout"] != "canvas" or data.get("storyDesign") in MIGRATED_DESIGNS:
         return
     objs = data["objs"]
     data["storyDesign"] = DESIGN
