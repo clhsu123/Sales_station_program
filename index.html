@@ -4644,6 +4644,30 @@ async function readOfflineLibrary(region){
   return { ...data, images:{ ...bundle.commonImages, ...data.images } };
 }
 
+async function cachePublishedLibrary(records, versions){
+  const db = APP.DB;
+  const meta = { id:'publishedCaseVersions', v:versions };
+  if(!db.ok){
+    for(const record of records) await db.put('cases', record);
+    await db.put('meta', meta);
+    return;
+  }
+  // A cached case and the revision used to identify local edits commit together.
+  await new Promise((resolve, reject) => {
+    const tx = db.db.transaction(['cases', 'meta'], 'readwrite');
+    tx.oncomplete = resolve;
+    tx.onabort = () => reject(tx.error || new Error('Shared library cache write cancelled'));
+    try {
+      const store = tx.objectStore('cases');
+      for(const record of records) store.put(record);
+      tx.objectStore('meta').put(meta);
+    } catch(error){
+      tx.abort();
+      reject(error);
+    }
+  });
+}
+
 async function loadPublishedLibrary(){
   const region = APP.region();
   const data = await new Promise(resolve => {
@@ -4668,6 +4692,7 @@ async function loadPublishedLibrary(){
   APP.publishedCaseIds = new Set(data.cases.map(c => c.id));
   const previous = S.meta.publishedCaseVersions || {};
   const versions = {};
+  const records = [];
   for(const published of data.cases){
     const current = APP.getCase(published.id);
     const baseline = previous[published.id];
@@ -4685,29 +4710,38 @@ async function loadPublishedLibrary(){
         }
         applied.add(slide.id);
       }
-      if(added) await APP.DB.put('cases', current);
+      if(added) records.push(current);
       versions[published.id] = { ...retained, appliedAdditions:[...applied] };
       continue;
     }
     if(!current || baseline?.revision !== published.publishedRevision){
       S.cases = S.cases.filter(c => c.id !== published.id);
       S.cases.push(published);
-      await APP.DB.put('cases', published);
+      records.push(published);
     }
     versions[published.id] = { revision:published.publishedRevision, updated:published.updated || 0,
       appliedAdditions:published.deck.slides.filter(slide => slide.addToExistingDraftAfter).map(slide => slide.id) };
   }
-  await APP.setMeta('publishedCaseVersions', versions);
+  S.meta.publishedCaseVersions = versions;
   if(data.labels && !S.meta.storyLabels) S.meta.storyLabels = data.labels;
+  try { await cachePublishedLibrary(records, versions); }
+  catch(error){ console.warn('Shared library is available. Browser cache could not be updated.', error); }
 }
 
 APP.init = async function(){
-  await APP.DB.open();
+  const db = APP.DB;
+  await db.open();
   try {
-    const [cases, images, meta] = await Promise.all([APP.DB.all('cases'), APP.DB.all('images'), APP.DB.all('meta')]);
+    const [cases, images, meta] = await Promise.all([db.all('cases'), db.all('images'), db.all('meta')]);
     S.cases = cases || []; S.imageNames = {}; (images || []).forEach(i => { S.images.set(i.id, i.data); S.imageNames[i.id] = i.name; });
     (meta || []).forEach(m => S.meta[m.id] = m.v);
-  } catch(e){ console.error(e); }
+  } catch(error){
+    // Avoid writing fresh shared records over drafts that could not be read.
+    db.db?.close();
+    db.db = null;
+    db.ok = false;
+    console.warn('Browser cache could not be read. Using session storage in memory.', error);
+  }
   await loadPublishedLibrary();
   if(!APP.master()){ const m = APP.makeMaster(); m.bootstrapMaster = true; S.cases.push(m); await APP.DB.put('cases', m); }
   // built-in sample cases (Korea trip): inserted once per id, never overwrite edits, never re-create deleted ones
@@ -6870,7 +6904,12 @@ const REGIONS = {
     folderNames:['andes-data-japan'], preferredFolder:'andes-data-japan',
     langs:[['en','EN'],['zh','中文']], acceptLegacy:false }
 };
-function readStored(){ try { return localStorage.getItem(KEY) === 'japan' ? 'japan' : 'korea'; } catch(e){ return 'korea'; } }
+function readStored(){
+  const requested = new URLSearchParams(location.search).get(KEY);
+  if(requested === 'japan' || requested === 'korea') return requested;
+  try { return localStorage.getItem(KEY) === 'japan' ? 'japan' : 'korea'; }
+  catch(e){ return 'korea'; }
+}
 APP.REGIONS = REGIONS;
 APP.region = () => (APP._region === 'japan' ? 'japan' : 'korea');
 APP.regionInfo = () => REGIONS[APP.region()];
@@ -6909,12 +6948,15 @@ APP.regionSwitchHTML = function(){
 };
 function confirmCopy(from, to){
   const T = APP.T;
-  const fromF = from.preferredFolder + (from.id === 'korea' ? T(' (or andes-data)', ' (또는 andes-data)', '（或 andes-data）') : '');
-  const linked = (APP.FS && APP.FS.dir && APP.FS.dir.name) ? APP.FS.dir.name + '/' : fromF + '/';
+  const linked = APP.FS?.dir?.name ? APP.FS.dir.name + '/' : '';
   return { title: T('Switch to ' + to.label + '?', to.label === 'Japan' ? '일본으로 전환하시겠습니까?' : '한국으로 전환하시겠습니까?', to.id === 'japan' ? '要切換到日本嗎？' : '要切換到韓國嗎？'),
     ok: T('Switch to ' + to.label, to.label === 'Japan' ? '일본으로 전환' : '한국으로 전환', to.id === 'japan' ? '切換到日本' : '切換到韓國'),
     cancel: T('Stay in ' + from.label, from.label === 'Korea' ? '한국에 머무르기' : '일본에 머무르기', from.id === 'korea' ? '留在韓國' : '留在日本'),
-    body: T(
+    body: !linked ? T(
+      'You can browse the shared slides in this workspace without linking a data folder.',
+      '데이터 폴더를 연결하지 않아도 이 작업 공간의 공유 슬라이드를 볼 수 있습니다.',
+      '這個工作區的共用投影片可直接瀏覽，無需連結資料夾。'
+    ) : T(
       `You are in <b>${from.label}</b> with <code>${esc(linked)}</code> linked. Switching closes this folder and opens <code>${esc(to.preferredFolder)}/</code>.
       <ul class="warn-list">
         <li>Any unsaved ${from.label} edits are written first, then the ${to.label} folder is opened.</li>
@@ -6955,9 +6997,15 @@ APP.switchRegion = async function(to){
   if(!ok) return false;
   if(APP.flush) await APP.flush();
   if(APP.FS && APP.FS.chain) await APP.FS.chain.catch(() => {});
-  try { localStorage.setItem(KEY, to); } catch(e){}
+  const next = new URL(location.href);
+  try {
+    localStorage.setItem(KEY, to);
+    if(localStorage.getItem(KEY) === to) next.searchParams.delete(KEY);
+    else next.searchParams.set(KEY, to);
+  } catch(e){ next.searchParams.set(KEY, to); }
   APP._region = to;
-  location.reload();
+  if(next.href === location.href) location.reload();
+  else location.replace(next.href);
   return true;
 };
 APP.bindRegionSwitch = function(root){
@@ -8575,11 +8623,17 @@ const _bind = PP.bind; PP.bind = (root, v, param) => { if(v !== 'report') return
     li.ondragend = () => li.classList.remove('dragging'); li.ondragover = e => { e.preventDefault(); li.classList.add('over'); }; li.ondragleave = () => li.classList.remove('over');
     li.ondrop = async e => { e.preventDefault(); const t = R.top5(); const from = t.indexOf(drag || e.dataTransfer.getData('text/plain')), to = t.indexOf(li.dataset.id); if(from < 0 || to < 0 || from === to) return; t.splice(to, 0, t.splice(from, 1)[0]); await saveTop(); }; }); };
 /* Monday reminder: last week (Taiwan time) not closed yet. Close week stays manual. */
+let dismissedReminder;
 APP.banner = () => { if(S.view !== 'studio') return ''; const n = R.now(); const lw = R.lastWeek(n); const dow = new Date(tpe(n) + 'T00:00:00Z').getUTCDay();
-  if(dow !== 1 || TR.snaps[lw.week] || sessionStorage.getItem('andes-remind-' + lw.week)) return '';
+  if(dow !== 1 || TR.snaps[lw.week] || dismissedReminder === lw.week) return '';
+  try { if(sessionStorage.getItem('andes-remind-' + lw.week)) return ''; } catch(e){}
   return `<div class="pp-remind" id="rp-remind" role="status">📅 It's Monday — last week (${lw.week}, ${lw.from} – ${lw.to}) isn't closed yet. <button class="btn primary sm" id="rp-remind-close">🔒 Close ${lw.week} now</button><button class="btn ghost sm" id="rp-remind-x">Remind me later</button></div>`; };
 APP.bindBanner = root => { const lw = R.lastWeek(); const c = $('#rp-remind-close', root); if(c) c.onclick = () => R.closeWeek(lw);
-  const x = $('#rp-remind-x', root); if(x) x.onclick = () => { sessionStorage.setItem('andes-remind-' + lw.week, '1'); SU().render(); }; };
+  const x = $('#rp-remind-x', root); if(x) x.onclick = () => {
+    dismissedReminder = lw.week;
+    try { sessionStorage.setItem('andes-remind-' + lw.week, '1'); } catch(e){}
+    SU().render();
+  }; };
 })();
 
 /* Andes Sales Studio — phase 4: health rule engine (with manual override + reasons) and global full-text search
