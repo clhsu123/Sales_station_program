@@ -9,8 +9,8 @@ Sales Station is a local workspace for technical sales. Use it to track customer
 
 ## Try it in 10 minutes
 
-1. On GitHub, select **Code → Download ZIP**. Extract the ZIP to a regular folder, then open `index.html` in desktop Chrome or Edge.
-2. For this demo, select **KR Korea → Link folder…** and choose `andes-data-korea` inside your extracted copy. For Japan, select **JP Japan** and choose `andes-data-japan`.
+1. On GitHub, select **Code → Download ZIP**. Extract the entire ZIP to a regular folder, then open `index.html` in desktop Chrome or Edge. Keep `shared-library/` alongside it.
+2. Open **Knowledge → Success stories** or **Company Profile** to browse the shared slides immediately. To try the project tracker, select **KR Korea → Link folder…** and choose `andes-data-korea` inside your extracted copy. For Japan, select **JP Japan** and choose `andes-data-japan`.
 3. Open **Accounts** and find **Demo Meridian KR** or **Demo Meridian JP**. Open the sample project and use **Update progress** to record a fictional next step.
 4. Go to **Decks → New customer** and start from the Master deck. In **Add slide → Success stories**, preview and insert a sample page. Edit its title in your deck.
 5. Open **Boss report** to see how updates marked for your manager appear in the weekly report.
