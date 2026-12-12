@@ -1,0 +1,37 @@
+.sd-library,.sd-edit,.sd-browse,.sd-scope,.sd-colors,.ss-mod-preview-intro{display:flex;align-items:center;gap:10px}
+.sd-library{background:var(--ui-surface,#fff);color:var(--ui-ink,#182c4e);border:1px solid var(--ui-line,#dbe5ef);border-radius:14px;padding:10px 16px;margin:0 0 12px;flex-wrap:wrap;font-size:14px}
+.sd-hint,.sd-scope{font-size:13px;color:var(--ui-muted,#536581);line-height:1.45}
+.sd-hint{flex:1 1 290px}
+.sd-colors{gap:0;border:1px solid #20346920;border-radius:5px;overflow:hidden;flex-shrink:0}
+.sd-colors i{width:11px;height:18px}
+.sd-choose{white-space:nowrap}
+.sd-choose .sd-colors i{width:9px;height:14px}
+.ss-bar:has(.sd-edit){flex-wrap:wrap;row-gap:4px}
+.sd-edit{flex:none;gap:6px}
+.sd-modal.modal.wide{width:min(1180px,96vw);max-width:96vw}
+.sd-dialog{display:grid;grid-template-columns:minmax(0,1fr) 234px;gap:20px;align-items:start}
+.sd-main{min-width:0}
+.sd-preview{width:100%;aspect-ratio:16/9;position:relative;overflow:hidden;background:#f0f5fa;box-shadow:0 0 0 1px #142f591a,0 6px 20px #18335713}
+.sd-frame{width:1280px;height:720px;transform-origin:0 0;position:absolute;top:0;left:0;pointer-events:none}
+.sd-browse{padding:12px 0 6px}
+.sd-browse strong{flex:1;min-width:0;text-overflow:ellipsis;overflow:hidden;text-align:center;white-space:nowrap;font-size:13px}
+.sd-browse .btn{font-size:21px;min-width:36px}
+.sd-scope{flex-wrap:wrap;padding:8px 0;gap:18px}
+.sd-list{display:grid;gap:4px}
+.sd-theme{display:flex;align-items:center;text-align:left;cursor:pointer;border-radius:9px;gap:10px;min-height:40px;font:inherit;font-size:14px;font-weight:600;background:var(--ui-surface,#fff);color:var(--ui-ink,#142a51);padding:6px 10px;border:1px solid transparent}
+.sd-theme small{margin-left:auto;color:inherit;font-size:12px;font-variant-numeric:tabular-nums}
+.sd-theme:hover{background:#edf3ff;color:#153774}
+.sd-theme[aria-pressed="true"]{background:#e6efff;color:#133e9c;border-color:#3873e4}
+.sd-theme:focus-visible{outline:3px solid #2075ea;outline-offset:1px}
+.sd-scope label,.sd-export label{display:flex;align-items:center;gap:8px;cursor:pointer}
+.sd-export label{padding:8px 0}
+.sd-scope input,.sd-export input{width:16px;height:16px}
+@media (max-width:850px),(max-height:650px){
+ .sd-dialog{grid-template-columns:1fr;gap:4px}
+ .sd-main{width:min(100%,72vh);margin:auto}
+ .sd-list{display:flex;overflow:auto;padding:5px;scroll-snap-type:x proximity}
+ .sd-theme{flex:none;scroll-snap-align:center}
+ .sd-library .sd-hint{display:none}
+ .ss-mod-preview-intro{flex-wrap:wrap}
+}
+@media print{.slide.L-canvas .fo{filter:none!important}}

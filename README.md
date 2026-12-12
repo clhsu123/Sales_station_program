@@ -9,7 +9,7 @@ Sales Station is a local workspace for technical sales. Use it to track customer
 
 ## Try it in 10 minutes
 
-1. On GitHub, select **Code → Download ZIP**. Extract the entire ZIP to a regular folder, then open `index.html` in desktop Chrome or Edge. Keep `shared-library/` alongside it.
+1. On GitHub, select **Code → Download ZIP**. Extract the entire ZIP to a regular folder, then open `index.html` in desktop Chrome or Edge. Keep `shared-library/`, `story-studio/` and `vendor/` alongside it.
 2. Open **Knowledge → Success stories** or **Company Profile** to browse the shared slides immediately. To try the project tracker, select **KR Korea → Link folder…** and choose `andes-data-korea` inside your extracted copy. For Japan, select **JP Japan** and choose `andes-data-japan`.
 3. Open **Accounts** and find **Demo Meridian KR** or **Demo Meridian JP**. Open the sample project and use **Update progress** to record a fictional next step.
 4. Go to **Decks → New customer** and start from the Master deck. In **Add slide → Success stories**, preview and insert a sample page. Edit its title in your deck.
@@ -74,6 +74,42 @@ progress. The bundled KR and JP example folders are for simulation. Existing
 customer-specific decks can contain project progress and stay in their existing
 local workspace. Neither Git pull nor the application deletes existing local
 copies of the shared library.
+
+### Success stories in PowerPoint
+
+1. In **Knowledge → Success stories**, click **Style** to preview ten designs.
+   Choose a style and use the previous and next arrows to review other pages.
+   First launch uses Andes Signature. Choose **Saved design** to see the stored
+   designs. Preview preferences stay on this device by region, when available.
+2. Use the **PPTX** button beside the page count to export all visible pages of
+   matching stories. Clear filters for the full library. For one story, use
+   **⋯ → Export story file** to choose PPTX, PDF or the saved Studio JSON.
+3. In a Master or customer deck, use **Add slide → Success stories → Style**.
+   The selected design travels with each inserted copy. In the editor, **Style**
+   applies to the previewed page or all story pages in that deck. Other pages
+   keep their layouts. Use **Modules** to edit text, shapes, pictures or groups.
+   **Original** removes the applied design and **Undo** reverses the last change.
+4. In a story editor or on a linked copy, **PPTX** exports the current page or
+   the deck's visible story pages. The editor opens the saved design. A library
+   preview leaves the stored originals untouched.
+
+All 175 supplied pages are canvas slides. PowerPoint text, lines, vector shapes,
+tables and groups can be edited in the exported file. Photographs and source
+bitmaps remain separate pictures. For a custom non-canvas layout the exporter
+asks before inserting a full-slide picture. Keep source confidentiality marks
+and check the audience before sharing. PowerPoint edits stay in the exported
+file. For later editing in Sales Station, keep the Studio JSON or original deck.
+
+The [PowerPoint downloads](https://github.com/clhsu123/Sales_station_program/releases/tag/story-designs-v1)
+include a ten-page style comparison and one complete deck per design. The
+application generates PPTX files locally and can run without those downloads.
+The complete package rebuilds 26 unavailable legacy illustrations on 20 pages
+from matching modular source pages. Photo evidence and product logos remain
+pictures. No tracker records are used to build the published decks.
+
+For development, run `python tools/check-story-designs.py` with Playwright
+Chromium installed to check the offline KR and JP libraries, style restoration,
+undo and the structure of a PowerPoint export.
 
 ### Company Profile
 
