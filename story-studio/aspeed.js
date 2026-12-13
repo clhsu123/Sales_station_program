@@ -40,7 +40,7 @@
     if (!required.every(k => objects[k])) return false;
     const {bg,ink,muted,soft,accent,blue,gold,rule,dark} = palette;
     const flat = [4,10].includes(i);
-    const radius = [0,11,7,16,0,4,0,9,23,26,0][i];
+    const radius = palette.radius;
     const white = '#FFFFFF';
     // Coordinates in the 1600 x 900 reference design.
     const u = v => Math.round(v*800)/1000;
@@ -191,19 +191,19 @@
     const main = objects.Header_Rule;
     const mark = objects['Title accent'] || add(main,'Title accent');
     const divider = objects['Gold title rule'] || add(main,'Gold title rule');
-    frame(divider,64,839,1472,1,rule);
-    type('Footer_Confidential',64,850,980,36,17,muted);
-    type('Footer_Source_Page',1060,850,476,36,17,muted,false,'right');
+    frame(divider,55,854,1490,1,rule);
+    type('Footer_Confidential',55,860,980,31,16.25,muted);
+    type('Footer_Source_Page',1060,860,485,31,16.25,muted,false,'right');
     switch(i) {
       case 1:
-        frame(main,64,35,40,7,accent);frame(mark,108,35,16,7,gold);
-        tag(146,22);title(64,57,1472,67,54);context(66,127,1468,44,23);
-        graph(64,185,1454);photo(68,682,317);caption(426,691,1060,128,24);
+        frame(main,55,30,46,7.5,accent);frame(mark,106,30,17.5,7.5,gold);
+        tag(139,17,1390,17.5);title(55,52,1490,67,54);context(55,125,1490,44,23);
+        graph(55,194,1490);photo(55,712,263);caption(350,710,1160,125,23);
         break;
       case 2:
-        frame(main,0,705,1600,130,soft);frame(mark,65,82,76,3,gold);
+        frame(main,0,719,1600,135,soft);frame(mark,65,82,76,3,gold);
         tag(65,35);title(62,84,1474,68,59);context(65,150,1470,44,22);
-        graph(66,215,1440);photo(64,706,273);caption(387,710,1110,120,24);
+        graph(66,215,1440);photo(66,720,278);caption(386,726,1110,118,23);
         break;
       case 3:
         frame(paper,0,0,555,818,ink);
@@ -224,9 +224,9 @@
         context(65,637,1038,154,30,ink);
         break;
       case 6:
-        frame(main,65,678,1460,1,rule);frame(mark,65,675,77,4,gold);
+        frame(main,65,686,1470,1,rule);frame(mark,65,683,77,4,gold);
         tag(64,22);title(64,56,1472,65,50,ink,mono);context(65,124,1471,41,22,ink);
-        graph(65,182,1470);photo(1220,685,310);caption(65,689,1070,135,24);
+        graph(65,182,1470);photo(1255,704,280);caption(65,700,1070,135,24);
         break;
       case 7:
         frame(paper,0,0,1600,318,ink);
@@ -239,7 +239,7 @@
         frame(main,766,69,44,4,accent);frame(mark,814,69,20,4,gold);
         tag(64,25,1472,18,accent,'center');title(64,78,1472,65,59,ink,sans,'center');
         context(64,146,1472,42,23,muted,'center');graph(87,207,1425);
-        photo(1234,695,294);caption(86,695,1110,134,22);
+        photo(1234,704,280);caption(86,700,1110,134,22);
         break;
       case 9:
         frame(main,64,47,6,216,gold);frame(mark,65,748,1470,1,rule);

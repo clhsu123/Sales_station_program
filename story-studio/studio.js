@@ -42,7 +42,7 @@ function control(parent,n,edit,open){
 function dom(tag,cls){
   const e=document.createElement(tag);e.className=cls;return e;
 }
-function switcher(items,initial,onApply,edit=false,active){
+function switcher(items,initial,onApply,edit=false,active,profile=false){
   if(!items.length)return;
   let pos=Math.max(0,items.findIndex(it=>it.slide.id==='modular-p044'));
   if(active)pos=Math.max(0,items.findIndex(it=>it.slide.id===active));
@@ -64,7 +64,8 @@ function switcher(items,initial,onApply,edit=false,active){
     const frame=dom('div','sd-frame');
     frame.innerHTML=APP.renderSlide(styled,{case:story,lang:APP.langFor(story),page:pos+1,storyReady:true});
     box.replaceChildren(frame);resize();
-    const title=APP.plainText(APP.i18n.tx(slide.data?.title,APP.langFor(story)))||story.customer||story.name;
+    const heading=profile?(slide.title || slide.data?.sourceTitle || slide.data?.title):slide.data?.title;
+    const title=APP.plainText(APP.i18n.tx(heading,APP.langFor(story)))||story.customer||story.name;
     $('.sd-browse strong',body).textContent=(pos+1)+' / '+items.length+'   ·   '+title;
     $$('[data-theme-id]',list).forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.themeId)===selected?'true':'false'));
   }
@@ -87,8 +88,9 @@ function switcher(items,initial,onApply,edit=false,active){
   }
   if(edit&&items.length>1){
     scope.innerHTML='<label><input type="radio" name="sd-scope" value="one" checked> '+esc(T('Page in preview','미리보기 페이지','預覽中的投影片'))+'</label>'+
-      '<label><input type="radio" name="sd-scope" value="all"> '+esc(T('All story pages','모든 사례 페이지','全部成功案例頁'))+' ('+items.length+')</label>';
+      '<label><input type="radio" name="sd-scope" value="all"> '+esc(profile ? T('All Company Profile pages','모든 회사 소개 페이지','全部公司簡介頁') : T('All story pages','모든 사례 페이지','全部成功案例頁'))+' ('+items.length+')</label>';
   }else scope.textContent=edit?T('Applies to this page only.','이 페이지에만 적용됩니다.','只套用至本頁。'):
+    profile ? T('Preview, present, insert or export in this style.','이 스타일로 미리 보거나 발표, 삽입, 내보내기를 할 수 있습니다.','以此風格預覽、播放、插入或匯出。') :
     T('Preview, present, insert or export in this style. Editing opens the saved design.',
     '미리보기, 발표, 삽입 및 내보내기에 적용됩니다. 편집 시 저장된 디자인이 열립니다.',
     '預覽、播放、插入及匯出時使用此風格。編輯時會開啟已儲存的設計。');
@@ -100,6 +102,8 @@ function switcher(items,initial,onApply,edit=false,active){
   ro.observe(box);draw();
   requestAnimationFrame(()=>list.children[selected]?.scrollIntoView({block:'nearest',inline:'nearest'}));
 }
+D.control=control;
+D.switcher=switcher;
 const storyItems=story=>ST.storySlides(story).map(slide=>({story,slide}));
 const allItems=()=>ST.list().flatMap(storyItems);
 function previewControl(parent,items,refresh){

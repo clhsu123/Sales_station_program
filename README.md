@@ -105,9 +105,12 @@ designs. Short connectors have smaller insets, and junctions keep their
 connections. The same rules apply to linked story copies in customer and
 Master decks. Arrows embedded in source pictures follow the picture itself.
 
-The [PowerPoint downloads](https://github.com/clhsu123/Sales_station_program/releases/tag/story-designs-v2)
-include a ten-page style comparison and one complete deck per design. The
-application generates PPTX files locally and can run without those downloads.
+[Compare all ten styles in the PDF guide](https://raw.githubusercontent.com/clhsu123/Sales_station_program/refs/tags/andes-slide-designs-v3/Andes-10-Styles.pdf).
+Select a design on the first page to see five examples from Company Profile
+and Success Stories. The [editable PowerPoint samples and full decks](https://github.com/clhsu123/Sales_station_program/tree/andes-slide-designs-v3)
+include complete Andes Signature and Night Circuit editions. To export any of
+the ten styles offline, open the library, choose **Style**, then **PPTX**.
+These optional downloads are separate from the application.
 The complete package rebuilds 26 unavailable legacy illustrations on 20 pages
 from matching modular source pages. Photo evidence and product logos remain
 pictures. No tracker records are used to build the published decks.
@@ -123,9 +126,26 @@ loads the [published catalog](shared-library/company-profile/catalog.js) on dema
 in both KR and JP, without a linked data folder. Use **Include hidden source pages**
 to browse all 357 slides, including the 25 pages hidden in the PowerPoint source.
 
-In a Master or customer deck, use **Add slide → Company Profile** to insert
-editable copies. Selected slides follow source order and carry their page and
-version. Inserted copies and images follow the deck's normal local save rules.
-The [editable PowerPoint](shared-library/company-profile/Andes-Company-Profile.pptx)
-is also available. **Open local catalog…** opens an alternate catalog JSON for
-the current session.
+- Use **Style** in the library or the Add Slide picker to compare ten designs.
+  Page previews and PPTX exports follow the selected style.
+- In a Master or customer deck, use **Add slide → Company Profile** to insert
+  editable copies. Each copy stores its design, source page and catalog version.
+  Use **Style** in the editor to restyle one or all Company Profile pages in the
+  current deck, and use **Modules** to edit its components.
+- **PPTX** exports the current page, filtered results or the catalog. Check
+  **Include hidden source pages** to export the original hidden pages with their
+  hidden flags. The supplied [Andes Signature PowerPoint](shared-library/company-profile/Andes-Company-Profile.pptx)
+  includes all 357 pages.
+
+The redesigned profile uses editable headings, groups, table cells and drawings.
+It rebuilds 27 image placements on 25 slides as editable components, including
+the AX65 diagrams and the smart speaker example. Four additional benchmark
+plots on pages 344–345 use editable bars and labels. Their heights follow the
+printed values. Page 345 retains the separate, unlabeled 5.50 from the source.
+Page 152 preserves the original figures in its table and charts, which differ.
+All 19 original data charts retain their embedded Excel workbooks. Photos, logos, screenshots and remaining original artwork stay as
+individual pictures. **Open local catalog…** opens a different catalog for the
+current session.
+
+Run `python tools/check-company-profile-designs.py` with Playwright Chromium to
+check profile loading, style selection and an editable PPTX export offline.
