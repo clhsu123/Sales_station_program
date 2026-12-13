@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <title>進度與承諾審查 · Andes Sales Station</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="review.css">
+  <script type="module" src="review.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <svg width="38" height="32" viewBox="0 0 38 32" fill="none" aria-hidden="true">
+        <path d="M1 28 16 3l6 10-4 6-2-4-8 13z" fill="#86e7bd"/>
+        <path d="m13 28 13-21 11 21h-7l-5-10-6 10z" fill="#fff"/>
+      </svg>
+      <b>ANDES</b><span class="desktop">Windows 本機</span>
+      <span class="sandbox">隔離示例 · 合成資料</span>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="titlebar">
+      <div><h1>進度與承諾審查</h1>
+        <p>正式進度與對客承諾由 Windows 本機管理。此頁只示範審查，不連接正式資料。</p>
+      </div>
+      <div class="actions" id="actions">
+        <button id="demo">示範衝突</button>
+        <button class="primary" id="choose">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v13m-5-5 5 5 5-5M3 15v5h18v-5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+          選取 iPad 草稿
+        </button>
+        <input id="file" type="file" accept=".json,application/json" aria-label="iPad 合成速記檔" hidden>
+      </div>
+    </div>
+    <details class="help">
+      <summary>如何在本機比對草稿？</summary>
+      <ol>
+        <li>點「示範衝突」載入同筆接觸的兩份合成資料，或從核准的離線媒體選擇一份 iPad 合成速記 JSON。請勿選取真實客戶資料。</li>
+        <li>核對來源、最後修改時間與差異欄位，由 Eric 選擇保留版本或暫存候選草稿。系統不按時間覆蓋。</li>
+        <li>暫存只在目前分頁的記憶體內，重新整理即清空。不升級商機、不寄信、不上傳。</li>
+      </ol>
+    </details>
+    <p id="notice" role="status" hidden></p>
+    <section id="compare" aria-labelledby="compare-title" hidden>
+      <h2 id="compare-title" tabindex="-1"></h2>
+      <p id="compare-hint"></p>
+      <div id="versions"></div>
+      <fieldset id="choices"><legend>Eric 的選擇</legend></fieldset>
+      <div class="actions">
+        <button id="cancel">取消比對</button>
+        <button id="confirm" class="primary" disabled>確認選擇</button>
+      </div>
+    </section>
+    <section class="panel" id="official" aria-labelledby="local-title">
+      <div class="row"><h2 id="local-title">Windows 本機紀錄 <span class="tag">唯讀</span></h2>
+        <span id="today"></span>
+      </div>
+      <div id="filters" aria-label="篩選本機紀錄" role="group"></div>
+      <div class="tablewrap">
+        <table><caption class="sr-only">本機進度與對客承諾示例</caption>
+          <thead><tr><th scope="col">類型與對象</th><th scope="col">待確認事項</th><th scope="col">負責人</th><th scope="col">對客期限</th><th scope="col">內部審查</th></tr></thead>
+          <tbody id="records"></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="panel" aria-labelledby="staged-title">
+      <div class="row"><h2 id="staged-title">待確認草稿 <span id="count" class="tag">0</span></h2>
+        <span>僅本分頁暫存</span>
+      </div>
+      <div id="staged"></div>
+    </section>
+    <footer>本機演練限定　·　無外部模型連線　·　無郵件寄送</footer>
+  </main>
+</body>
+</html>

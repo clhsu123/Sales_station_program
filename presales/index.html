@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Andes · 現場簡報</title>
+<link rel="icon" href="./mark.svg"><link rel="stylesheet" href="editor.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<div id="edit">
+<header>
+  <h1><img src="./mark.svg" alt="">ANDES <span>現場簡報</span></h1>
+  <button id="pack"><span data-icon="download"></span><span><b id="ready">下載備用</b><small id="version"></small></span></button>
+  <button id="pdf"><span data-icon="pdf"></span>客戶 PDF</button>
+  <button id="play" class="primary"><span data-icon="play"></span>展示</button>
+</header>
+<main>
+  <aside>
+    <div class="listTitle"><h2>簡報頁面</h2><span id="count"></span></div>
+    <nav id="list" aria-label="選取投影片"></nav>
+    <button id="reset" class="bare"><span data-icon="reset"></span>重新組稿</button>
+  </aside>
+  <section class="workspace">
+    <div class="bar">
+      <div><strong id="title"></strong><small id="status" role="status"></small></div>
+      <button id="up" aria-label="前移一頁" data-icon="up"></button>
+      <button id="down" aria-label="後移一頁" data-icon="down"></button>
+      <button id="hide"></button>
+      <button id="notes" aria-label="內部 SA 備註"><span data-icon="note"></span>SA</button>
+      <button id="remove" aria-label="移除這頁" data-icon="trash"></button>
+    </div>
+    <div id="stage"><div id="preview"></div></div>
+    <section class="library">
+      <div class="libraryTop"><h2>選擇應用</h2><span>Success Story <span id="catalog"></span> · 合成案例</span></div>
+      <div id="applications"></div>
+      <div id="pick" hidden>
+        <div><strong id="story"></strong><small id="storyInfo"></small></div>
+        <button class="primary" id="insert">＋ 插入案例</button>
+      </div>
+    </section>
+  </section>
+</main>
+</div>
+<div id="projector" hidden role="region" aria-label="客戶展示">
+  <img id="slide" alt="" draggable="false">
+  <div id="controls">
+    <button id="previous" aria-label="上一張" data-icon="left"></button>
+    <span id="counter" aria-live="polite"></span>
+    <button id="next" aria-label="下一張" data-icon="right"></button>
+    <button id="exit">結束展示</button>
+  </div>
+</div>
+<dialog id="panel" aria-labelledby="dialogTitle">
+  <h2 id="dialogTitle"></h2><p id="detail"></p>
+  <textarea id="memo" hidden rows="5" maxlength="2000" aria-label="內部 SA 備註"></textarea>
+  <div class="actions"><button id="close">關閉</button><button id="confirm" class="primary"></button>
+  <a id="download" class="primary" hidden download="Andes-demo-KR.pdf">下載 PDF</a></div>
+</dialog>
+</body></html>

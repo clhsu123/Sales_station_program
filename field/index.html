@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#123832">
+  <title>現場速記 · Andes</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="field.css">
+  <script type="module" src="capture.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg width="38" height="32" viewBox="0 0 38 32" fill="none" aria-hidden="true">
+        <path d="M1 28 16 3l6 10-4 6-2-4-8 13z" fill="#86e7bd"/>
+        <path d="m13 28 13-21 11 21h-7l-5-10-6 10z" fill="#fff"/>
+      </svg>
+      <strong>ANDES</strong><h1>現場速記</h1>
+    </div>
+    <div class="flags"><span id="offline" role="status">準備離線使用…</span><span class="badge">僅用合成資料</span></div>
+  </header>
+  <main>
+    <section class="panel" aria-labelledby="title">
+      <div class="heading">
+        <div><h2 id="title">新增紀錄</h2><p id="status" role="status">資料只存這台裝置</p></div>
+        <button id="download" hidden>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+          下載這筆 JSON
+        </button>
+      </div>
+      <p id="warning" role="alert" hidden></p>
+      <form autocomplete="off" id="entry" novalidate>
+        <div class="fields">
+          <label>公司 <span>與聯絡人擇一必填</span>
+            <input id="company" placeholder="公司名稱" maxlength="120" enterkeyhint="next">
+          </label>
+          <label>聯絡人
+            <input id="contact" placeholder="姓名或稱呼" maxlength="120" enterkeyhint="next">
+          </label>
+        </div>
+        <div id="encounter">
+          <label>關心什麼
+            <textarea id="interest" rows="2" placeholder="例如：想了解低功耗感測應用" maxlength="500"></textarea>
+          </label>
+          <fieldset>
+            <legend>後續處理 <span>只有「追蹤」會進待草擬清單</span></legend>
+            <div class="decisions">
+              <label><input type="radio" name="decision" value="follow"><b>追蹤</b></label>
+              <label><input type="radio" name="decision" value="network"><b>留人脈</b></label>
+              <label><input type="radio" name="decision" value="skip"><b>不追</b></label>
+            </div>
+          </fieldset>
+          <div class="fields last">
+            <label>下一步 <span id="stepHint">選追蹤時必填</span>
+              <input id="nextStep" placeholder="例如：確認對方需要哪份資料" maxlength="500">
+            </label>
+            <label>承諾日期 <span>可空白</span>
+              <input id="due" type="date" min="1000-01-01" max="9999-12-31">
+            </label>
+          </div>
+        </div>
+        <p id="error" role="alert" hidden></p>
+        <div class="actions">
+          <button id="card" type="button">只存名片</button>
+          <button id="fromCard" type="button" hidden>另記一次接觸</button>
+          <button id="save" type="submit" class="primary">儲存接觸紀錄</button>
+        </div>
+      </form>
+      <p class="notice">日期是待確認的草稿，以 Windows 本機紀錄為準。此處不寄信、不建商機。</p>
+    </section>
+    <aside aria-label="本機清單">
+      <div class="heading">
+        <h2>本機清單</h2>
+        <button id="new">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          新增
+        </button>
+      </div>
+      <div class="tabs">
+        <button id="all" aria-pressed="true">全部 <span>0</span></button>
+        <button id="queue" aria-pressed="false">待草擬 <span>0</span></button>
+      </div>
+      <ul id="list"></ul>
+      <div id="empty">
+        <svg viewBox="0 0 80 68" width="74" height="62" fill="none" aria-hidden="true">
+          <rect x="19" y="10" width="42" height="52" rx="6" fill="#c5e7d9" transform="rotate(13 40 36)"/>
+          <rect x="14" y="5" width="43" height="52" rx="6" fill="#fff" stroke="#75b39e" stroke-width="2"/>
+          <path d="M24 19h22m-22 9h22m-22 9h10" stroke="#75b39e" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="56" cy="48" r="13" fill="#24765e"/><path d="M56 42v12m-6-6h12" stroke="#fff" stroke-width="2"/>
+        </svg>
+        <p>尚無紀錄</p>
+      </div>
+    </aside>
+  </main>
+</body>
+</html>
