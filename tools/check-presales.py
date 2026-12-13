@@ -142,20 +142,26 @@ def run(browser, server, dest):
     page.tap('#play')
     page.tap('#next')
     assert SA not in page.locator('#projector').inner_html()
-    if browser.browser_type.name == 'chromium':
-        page.evaluate('''() => {
-          window.observed = [];
-          for (const e of ['freeze','resume']) document.addEventListener(e,()=>observed.push(e));
-        }''')
-        session = ctx.new_cdp_session(page)
-        session.send('Page.setWebLifecycleState', {'state':'frozen'})
-        session.send('Page.setWebLifecycleState', {'state':'active'})
-        page.wait_for_function("window.observed.join(',') === 'freeze,resume'")
-        session.detach()
+    # Switching tabs in headless mode can leave visibilityState = visible.
+    # Navigate away and back, requiring evidence of a real hidden/pagehide
+    # transition. OS-level suspension remains a separate device check.
+    page.evaluate("""() => {
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) sessionStorage.setItem('qa:hidden','yes');
+      });
+      window.addEventListener('pagehide', () => sessionStorage.setItem('qa:left','yes'));
+    }""")
     tab = new()
     tab.bring_to_front()
     page.bring_to_front()
     assert STORY in page.get_attribute('#slide', 'alt')
+    page.goto('about:blank')
+    page.go_back()
+    expect(page.locator('#slide')).to_be_visible()
+    assert STORY in page.get_attribute('#slide', 'alt')
+    lifecycle = page.evaluate("() => ['qa:hidden','qa:left'].map(k=>sessionStorage.getItem(k))")
+    print('observed hidden / pagehide:', lifecycle)
+    assert 'yes' in lifecycle
     page.reload()
     expect(page.locator('#slide')).to_be_visible()
     assert STORY in page.get_attribute('#slide', 'alt') and page.inner_text('#counter') == '2 / 2'
