@@ -3,36 +3,61 @@
  * when the user applies a style to a slide or inserts a styled copy. */
 (function (APP) {
 'use strict';
+// Role order: page, primary text, caption, panel, accent, link/line, highlight,
+// divider, heading surface and secondary surface. Keep the published style IDs.
 const themes = [
- ['Andes Signature','FFFFFF 112962 476182 EBF2FA 08765D 2451AA F2B63B D4E0EE',10],
- ['Night Circuit','07182F F2F8FF A8C4DA 112F4B 52E3C4 7EB6FF FFC45A 2B4E6B',7],
- ['Product Spotlight','F3F6FA 112C58 445E78 FFFFFF 146B54 183D85 F9B333 CFDDEA',15],
- ['Swiss Grid','F9F9F5 121D33 495567 E8ECEF 1647C2 1442B0 F7B834 B9C5D2',0],
- ['Field Notes','F7F4ED 193C3B 546964 EFE9DA 14644F 1E555A D49E3C CDD6C9',3],
- ['Blueprint','102F75 FFFFFF C6DCF8 143980 A9F2D4 9DCEFF FFCC62 48639A',0],
- ['Panorama','FFFFFF 0F2B54 415978 F1F6FB 007563 225CA7 FBAF32 C9DAE8',8],
- ['Ink & Jade','F1F8F5 122F44 466363 FFFFFF 00765F 225480 EBA832 C8DEDA',20],
- ['Signal Flow','15182C F6F4FF C6C8E4 292D48 78E2BA A2AEFF FBC76C 474C6F',25],
- ['Technical Journal','FFFEFB 202C46 495A71 F5F4EF 21635F 283F70 C78F36 CED2D4',0]
+ ['Andes Signature','FFFFFF 112957 475E78 EFF4FA 006C58 2156AA F2B131 D4E0ED 153B78 08705D',9],
+ ['Night Circuit','0A192C EFF6FD B7CBE0 142E48 77E0C6 90C4FF FFD072 365571 1C4776 12615F',7],
+ ['Product Spotlight','F2F5F9 102D53 455C75 FFFFFF 096952 1A4E99 F6B33A CEDCEA 143665 126B58',12],
+ ['Swiss Grid','FAFAF8 142037 4C5A6C ECF0F4 174A9E 164BB7 EDA932 BFCBD8 123E93 165586',0],
+ ['Field Notes','FBF9F3 163B3A 465F5C F1EEE4 16624E 19575B D29A36 D6DBD0 1A4544 18614C',3],
+ ['Blueprint','0E2B5B F5FAFF C0D7F0 183D70 9BE9CC A1D2FF FFCE75 466895 1B477F 105577',0],
+ ['Panorama','FFFFFF 0C2D53 425C76 F0F5FA 006B60 1C599D F0AF31 CADCE7 0C2F58 05695F',8],
+ ['Ink & Jade','F1F8F6 113546 435F61 FFFFFF 006B54 1C5373 EBA939 C6DED8 114651 006C57',15],
+ ['Signal Flow','14192E F5F5FF C5CDE8 252F4D 8DE5CB A6BAFF F8C976 485678 3A467E 325D73',18],
+ ['Technical Journal','FFFEFB 1E2E47 495A70 F3F4F1 1B6358 2D4C7B C78A25 C9D3D8 213A5C 226052',0]
 ].map(([name,colors,radius],j)=>{
-  const [bg,ink,muted,soft,accent,blue,gold,rule]=colors.split(' ').map(v=>'#'+v);
+  const [bg,ink,muted,soft,accent,blue,gold,rule,deep,green]=colors.split(' ').map(v=>'#'+v);
   const n=j+1, dark=[2,6,9].includes(n);
-  const deep=['','#143977','#184878','#143463','#1647C2','#214842','#19458F','#102F56','#124A55','#3D4381','#223451'][n];
-  const green=['','#08765D','#10605D','#146B54','#19428B','#14644F','#115A78','#007563','#00765F','#385677','#21635F'][n];
   const titleFont=[5,10].includes(n)?'Georgia, serif':n===6?'Consolas, monospace':[4,7].includes(n)?'Arial, sans-serif':null;
   return {n,name,bg,ink,muted,soft,accent,blue,gold,rule,radius,dark,deep,green,titleFont};
 });
 const hex = /^#[a-f\d]{6}$/i;
+const linear = x => x<=.04045 ? x/12.92 : ((x+.055)/1.055)**2.4;
+const rgb = s => [1,3,5].map(i=>linear(parseInt(s.slice(i,i+2),16)/255));
 const luminance = s => {
-  const [r,g,b] = s.slice(1).match(/../g).map(c=>parseInt(c,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+  const [r,g,b] = rgb(s);
   return .2126*r+.7152*g+.0722*b;
 };
+
+// Interpolate tints in OKLab so equal steps in a diagram look evenly spaced.
+// Convert back to sRGB hex here for identical solid colors in SVG and DrawingML.
+function lab(color){
+  const [r,g,b]=rgb(color);
+  const l=Math.cbrt(.4122214708*r+.5363325363*g+.0514459929*b);
+  const m=Math.cbrt(.2119034982*r+.6806995451*g+.1073969566*b);
+  const s=Math.cbrt(.0883024619*r+.2817188376*g+.6299787005*b);
+  return [.2104542553*l+.793617785*m-.0040720468*s,
+    1.9779984951*l-2.428592205*m+.4505937099*s,
+    .0259040371*l+.7827717662*m-.808675766*s];
+}
 function mix(c,d,t){
-  return '#'+[1,3,5].map(i=>Math.round(parseInt(c.slice(i,i+2),16)*(1-t)+parseInt(d.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
+  const a=lab(c),b=lab(d);
+  const [L,A,B]=a.map((v,i)=>v+(b[i]-v)*t);
+  const l=(L+.3963377774*A+.2158037573*B)**3;
+  const m=(L-.1055613458*A-.0638541728*B)**3;
+  const s=(L-.0894841775*A-1.291485548*B)**3;
+  const colors=[4.0767416621*l-3.3077115913*m+.2309699292*s,
+    -1.2684380046*l+2.6097574011*m-.3413193965*s,
+    -.0041960863*l-.7034186147*m+1.707614701*s];
+  return '#'+colors.map(v=>{
+    const x=v<=.0031308 ? 12.92*v : 1.055*v**(1/2.4)-.055;
+    return Math.round(Math.max(0,Math.min(1,x))*255).toString(16).padStart(2,'0');
+  }).join('');
 }
 function paint(p) {
   const white=p.dark?mix(p.soft,p.bg,.48):'#FFFFFF';
-  const tint=mix(p.soft,p.accent,p.dark?.10:.085);
+  const tint=mix(p.soft,p.accent,p.dark?.085:.065);
   const fills={
     '#F7F8F5':p.bg, '#FFFFFF':white,'#FAFBF9':mix(p.bg,p.soft,.5),
     '#F1F5FB':p.soft.toLowerCase()===white.toLowerCase()?mix(white,p.blue,.07):p.soft,
@@ -50,7 +75,16 @@ function paint(p) {
       ['#51617C','#4D6076'].includes(c)?p.muted:
       ['#FFFFFF','T:WHITE'].includes(c)?'#FFFFFF':c==='#795620'?p.gold:
       ['#162E7A','#172B53','#000000'].includes(c)||!hex.test(c)?p.ink:c;
-    return [want,p.ink,'#FFFFFF','#071528'].find(k=>contrast(k)>=4.45)||'#000000';
+    if(contrast(want)>=4.5)return want;
+    // Retain useful color distinctions in technical labels. A solid panel
+    // may require reversing the text polarity entirely.
+    const target=[p.ink,'#FFFFFF','#08192D','#000000'].find(k=>contrast(k)>=4.5);
+    if(contrast(want)<2 || want==='#FFFFFF')return target;
+    for(const t of [.18,.35,.55,.8]){
+      const adjusted=mix(want,target,t);
+      if(contrast(adjusted)>=4.5)return adjusted;
+    }
+    return target;
   }
   return {fills,text};
 }
@@ -91,9 +125,9 @@ function general(s,p){
   const summary=arr.some(o=>o.name==='Case summary panel')&&!plainDrawing;
   if(plainDrawing||summary)d.background=p.bg;
   if(summary){
-    add('Summary',56,187,1168,4,p.accent);
+    add('Summary',56,163,1168,1,p.rule);
     for(const o of arr){
-      if(o.name==='Title accent')o.y=159;
+      if(o.name==='Title accent'){o.x=56;o.y=162;}
       else if(o.y>=176)o.y+=58;
     }
   }
@@ -111,7 +145,7 @@ function general(s,p){
   }
   if(p.dark)for(const o of arr){
     if(o.type!=='image'||o.hidden||o.op===0)continue;
-    if(o.storyBrandLogo||/logo|wordmark|badge/i.test(o.name||'')||o.w/o.h>2.9||o.src==='a:andes-logo'){
+    if(o.storyBrandLogo||/logo|wordmark|badge|_brand|publisher_mark|greenhills_|partner_190/i.test(o.name||'')||o.name==='IAR_Embedded_Workbench'||o.src==='a:andes-logo'){
       extra.push({...block(s,'Mat '+o.id,o.x-3,o.y-3,o.w+6,o.h+6,'#FFFFFF'),grp:o.grp,moduleLabel:o.moduleLabel,storyBrandLogo:!!o.storyBrandLogo});
     }
   }
@@ -187,7 +221,7 @@ function general(s,p){
   }
   if(extra.length)arr.splice(isBackground(arr[0])?1:0,0,...extra);
 }
-const safeFields=new Set('x y w h x1 x2 y1 y2 sourceArrowScale type kind line lw head tail shape fill font fs bold pad padL rot lh align valign color rad op text hfill bfill grp moduleLabel'.split(' '));
+const safeFields=new Set('x y w h x1 x2 y1 y2 sourceArrowScale shadow type kind line lw head tail shape fill font fs bold pad padL rot lh align valign color rad op text hfill bfill grp moduleLabel'.split(' '));
 const eq=(a,b)=>a===b||JSON.stringify(a)===JSON.stringify(b);
 const valid=n=>Number.isInteger(n)&&n>=1&&n<=10;
 const number=s=>valid(s?.storyStyle?.number)?s.storyStyle.number:0;
@@ -209,16 +243,25 @@ function original(slide){
   delete s.storyStyle;
   return s;
 }
+const previewThemes=new WeakMap();
 function apply(slide,n,save=false){
   if(n===number(slide))return APP.util.clone(slide);
   const s=original(slide);
   if(!valid(n)||!s.data?.objs?.length||s.layout!=='canvas')return s;
   const before=save?new Map(s.data.objs.map(o=>[o.id,{...o}])):null;
   const originalBg=s.data.background;
+  const helpers={mix,luminance,rich,paint};
   const sample=(s.storyFrom?.src||s.id)==='modular-p044'||(s.data.role==='modular-source'&&s.sourcePage===44);
   if((s.profileSource||s.profileFrom) && APP.profileLayout){
-    APP.profileLayout(s,themes[n-1],{mix,luminance,rich,paint});
-  }else if(!sample||!window.aspeedDesign||window.aspeedDesign(s,n)===false)general(s,themes[n-1]);
+    APP.profileLayout(s,themes[n-1],helpers);
+    APP.refineProfileData?.(s,themes[n-1],helpers);
+    APP.refineProfileOverview?.(s,themes[n-1],helpers);
+    APP.refineBenchmarks?.(s,themes[n-1],helpers);
+    APP.refineProfileFigures?.(s,themes[n-1],helpers);
+  }else if(!sample||!window.aspeedDesign||window.aspeedDesign(s,n)===false){
+    general(s,themes[n-1]);
+    APP.refineStory?.(s,themes[n-1],helpers);
+  }
   if(save){
     const undo=[];
     for(const o of s.data.objs){
@@ -230,12 +273,28 @@ function apply(slide,n,save=false){
     }
     s.storyStyle={number:n,undo,originalBg,bg:s.data.background};
   }
+  if(!save)previewThemes.set(s,themes[n-1]);
   return s;
 }
 function frame(root,s){
-  if(!s.data?.objs?.some(o=>o.designAddon&&o.name==='Style · Summary'))return;
-  const p=themes[number(s)-1]||themes.find(t=>t.bg===s.data.background);
-  if(!p)return;
+  const p=themes[number(s)-1]||previewThemes.get(s);
+  if(!p||!s.data?.objs?.length||s.profileSource||s.profileFrom)return;
+  const summary=s.data.objs.some(o=>o.designAddon&&o.name==='Style · Summary');
+  const footer=root.querySelector(':scope > .ft');
+  if(footer && (summary || s.data.objs.some(o=>o.moduleLabel==='Background'))){
+    footer.style.background=p.dark?p.soft:p.bg;
+    footer.style.borderColor=p.rule;
+    for(const el of footer.querySelectorAll('.tag,.pg'))el.style.color=p.muted;
+    for(const [cls,id] of [['.alogo','andes-logo'],['.rv','riscv-logo']]){
+      const el=footer.querySelector(cls);
+      if(el){
+        const src=APP.imgSrc('a:'+id+(p.dark?'-rev':''));
+        if(src)el.src=src;
+      }
+    }
+  }
+  if(!summary)return;
+  root.classList.add('sd-summary');
   root.style.background=p.bg;
   root.querySelectorAll(':scope > svg.bgdeco, :scope > .chipimg').forEach(e=>e.remove());
   const title=root.querySelector('.stitle');

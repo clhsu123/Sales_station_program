@@ -407,6 +407,117 @@ function secure(src){
   return objs;
 }
 
+// Source EMF 283 uses nested white clipping rectangles unsupported by the
+// original raster converter. Rebuild the diagram, including the direction of
+// the three external buses and the two separately editable core numbers.
+function ax65(src,numbers){
+  const {group,box,line,objs}=drawing(src,600,566);
+  group('Interrupts and debug');
+  box(100,0,498,513,'',0,mist,{line:rule,lw:1,rad:.036});
+  box(112,12,474,49,'AndesCore® AX65',25,navy);
+  for (const [y,port,label] of [[77,'IRQ’s','Interrupt Controller'],[140,'JTAG','Debug Support']]){
+    box(0,y,68,44,port,18,clear,{align:'right'});
+    line(75,y+22,113,y+22);
+    box(120,y,458,44,label,21,blue);
+  }
+  for(const x of [258,505])line(x,121,x,140,'none');
+  for(const x of [208,258,455,505])line(x,188,x,214);
+  box(0,217,68,58,'Trace\nPorts',18,clear,{align:'right'});
+  line(115,245,75,245);
+  line(330,246,368,246,'none');
+  box(330,254,38,46,'…',22);
+  for (const [i,x] of [120,368].entries()){
+    group('AX65 core '+(i?7:0));
+    box(x,219,210,116,'',0,mint);
+    box(x+13,226,132,44,'AX65core',21,clear,{align:'right'});
+    const tag=box(x+151,226,34,44,'',0,green);
+    const number=numbers[i];
+    Object.assign(tag,{id:number.id,text:number.text,fs:round(src.w/600*20),
+      font:'Arial, sans-serif',align:'center',valign:'m',pad:0,bold:true,lh:1.1,color:white});
+    // These two labels are independent source objects, not part of the EMF.
+    for(const lang of Object.keys(tag.text)){
+      const value=tag.text[lang];
+      if(value)tag.text={...tag.text,[lang]:APP.plainText(value)};
+    }
+    box(x+13,278,184,44,'Private $',20,white);
+    line(x+105,338,x+105,373);
+  }
+  group('Coherency and memory');
+  box(120,379,458,47,'Coherence Manager (CM)',21,green);
+  box(254,445,190,53,'Shared Cache',19,navy);
+  line(349,426,349,445,'none');
+  line(181,428,181,526);
+  line(349,500,349,526);
+  line(515,526,515,432);
+  for(const [x,label] of [[181,'MMIO'],[349,'Memory'],[515,'Coherent IO']])
+    box(x-80,528,160,38,label,18);
+  return objs;
+}
+
+
+// The mic-array has two separate input paths. Only the upper return enters
+// Beam Forming. The lower one terminates at the edge device boundary.
+function smartSpeaker(source){
+  const src={...source,x:686,y:112,w:488,h:490};
+  const {objs,group,box,line}=drawing(src,500,500);
+  const icon=(name,x,y,w,h,d,lw=2.6)=>box(x,y,w,h,'',0,clear,{
+    name,shape:'custom',vb:[0,0,w,h],d,line:edge,lw
+  });
+  group('Edge device');
+  box(92,105,401,349,'',0,mist,{rad:.04,line:edge,lw:1.6});
+  box(106,248,176,34,'Edge device',21,clear,{align:'left'});
+
+  group('Cloud semantic analysis');
+  box(190,2,256,93,'Cloud semantic\nanalysis',19,blue,{
+    shape:'custom',vb:[0,0,256,93],line:edge,lw:1.7,
+    d:'M31 74 C-5 74 -10 37 24 31 C19 9 55 3 79 12 C95 1 119 1 137 9 '+
+      'C156 -1 178 1 191 10 C217 5 236 15 234 32 C269 45 253 75 226 74 '+
+      'C213 88 190 88 171 82 C156 94 110 95 93 84 C65 91 39 87 31 74 Z'
+  });
+  // The dashed radio path runs from the cloud into WiFi.
+  Object.assign(icon('Wireless link',438,44,42,151,
+    'M4 1 C54 26 48 149 1 150',2),{dash:'dashdot'});
+  line(439,194,419,194,'end',{dash:'dashdot'});
+  box(334,171,82,46,'WiFi',19,blue,{line:edge,lw:1.3});
+  icon('Wireless signal',352,126,46,34,
+    'M1 10 Q23 -7 45 10 M7 17 Q23 4 39 17 M13 24 Q23 16 33 24 M21 30 L25 30',3.2);
+
+  group('Microphone array');
+  box(0,57,142,39,'mic-array',22);
+  for(const y of [108,185]){
+    icon('Microphone',21,y,26,34,
+      'M7 8 C7 0 19 0 19 8 L19 15 C19 23 7 23 7 15 Z '+
+      'M2 13 C2 30 24 30 24 13 M13 26 L13 32 M6 32 L20 32');
+  }
+  for(const [x,y] of [[34,150],[53,364]]){
+    icon('Microphone array continuation',x-2,y,4,20,'M2 2 L2 2.2 M2 10 L2 10.2 M2 18 L2 18.2',3.3);
+  }
+  line(70,160,110,160);
+  line(70,160,70,342,'none');
+  line(70,342,105,342);
+  line(34,226,110,226);
+  line(34,226,34,390,'none');
+  line(34,390,92,390);
+
+  group('Edge voice processing');
+  box(113,123,181,115,'NR, AGC, DE-\nreverberation,\nAEC, MFA,...',20,green);
+  line(294,182,310,182,'none');
+  line(310,182,310,286);
+  box(108,299,108,78,'Beam\nForming',19,green,{shape:'rect'});
+  line(216,338,242,338);
+  box(245,289,232,101,'Recognition engine\nspeech synthesis\n<i>(semantic analysis)</i>',19,green,
+    {name:'Recognition engine'});
+
+  group('Audio output');
+  box(260,399,217,41,'Audio output',19,navy);
+  line(368,440,368,478,'none');
+  line(368,478,420,478,'none');
+  icon('Loudspeaker',423,459,51,39,
+    'M2 13 L13 13 L27 3 L27 36 L13 26 L2 26 Z '+
+    'M32 12 Q39 20 32 28 M37 7 Q49 20 37 33 M42 2 Q58 20 42 37');
+  return objs;
+}
+
 // Exact IDs in the original catalog. If a future catalog replaces the image
 // in that slot, leave the new image untouched until its content is reviewed.
 const plans=new Map();
@@ -430,10 +541,21 @@ register('e0cbf18a7177c9b5924305cc1f6c7888','236-o00017',o=>cluster(o,false));
 register('385db95f37c694ae399ae89a78fcb153','236-o00018',cache);
 register('9f444479b6d8640a5e658fc30267794f','297-o00015',puf);
 register('7b5701c9eb316a1f0f0b253333f0bbcf','306-o00016',secure);
+register('e0c4ba0f095ce704d25a75e1cf51de9a','307-o00017',smartSpeaker);
 
 APP.profileRedraw=function(slide){
   const data=slide?.data;
   if(!Array.isArray(data?.objs))return slide;
+  const axIndex=data.objs.findIndex(o=>o.src==='a:cp-425f0c1267a3bb4e90fe26ac0f6f3699' &&
+    ['company-profile-p267-o00016','company-profile-p270-o00015'].includes(o.id));
+  if(axIndex>=0){
+    const labels=data.objs.slice(axIndex+1,axIndex+3);
+    if(labels.length===2 && labels.every((o,i)=>APP.plainText(o.text?.en||'').trim()===(i?'7':'0'))){
+      const objs=data.objs.slice();
+      objs.splice(axIndex,3,...ax65(objs[axIndex],labels));
+      data.objs=objs;
+    }
+  }
   data.objs=data.objs.flatMap(o=>{
     const plan=o.type==='image'&&plans.get(o.id);
     if(!plan||o.rot||o.hidden||o.src!=='a:cp-'+plan.hash)return [o];

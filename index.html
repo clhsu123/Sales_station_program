@@ -5129,6 +5129,10 @@ function canvasCellPath(i, row, col, cell){
 function renderObj(ctx, slide, o, i, z){
   const d = slide.data; const ed = ctx.edit;
   if(ctx.storyArrows?.consumed.has(o)) return '';
+  // Logo separators have no standalone meaning when the marks are hidden.
+  if(!ed && /^modular-p090-o0010[01]$/.test(o.id) && /^Toolchain_Plus_/.test(o.name) &&
+    !d.objs.some(mark=>mark.storyBrandLogo && !mark.hidden && mark.op!==0 &&
+      (ctx.case.kind!=='story' || ctx.case.logoOn)))return '';
   if((o.hidden || (o.storyBrandLogo && ctx.case.kind === 'story' && !ctx.case.logoOn)) && !ed) return '';
   const cls = `fo fo-${o.type}${o.hidden ? ' ob-hidden' : ''}${o.locked ? ' ob-locked' : ''}`; const attr = `class="${cls}" data-fo="${esc(o.id)}" data-fi="${i}"`;
   if(o.type === 'line'){
@@ -13256,6 +13260,7 @@ async function prepareCatalog(value, published){
     }
     ids.add(s.id);
     if(published && APP.profileRedraw) s=APP.profileRedraw({...s,data:{...s.data}});
+    if(published && APP.publishBenchmarks) s=APP.publishBenchmarks(s,mapImage);
     const source = s.profileSource || {};
     const confidential = !!(source.confidential || s.confidential || s.modularSource?.confidential);
     const d = s.data;
@@ -13497,7 +13502,12 @@ APP.companyProfile={title,bind,loadPublication,sourceCase};
 <script src="story-studio/restore.js"></script>
 <script src="story-studio/aspeed.js"></script>
 <script src="story-studio/styles.js"></script>
+<script src="story-studio/story-layout.js"></script>
 <script src="story-studio/profile-layout.js"></script>
+<script src="story-studio/profile-data.js"></script>
+<script src="story-studio/profile-overview.js"></script>
+<script src="story-studio/profile-benchmarks.js"></script>
+<script src="story-studio/profile-figures.js"></script>
 <script src="story-studio/profile-redraws.js"></script>
 <script src="story-studio/arrows.js"></script>
 <link rel="stylesheet" href="story-studio/studio.css">

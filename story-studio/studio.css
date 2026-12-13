@@ -35,3 +35,5 @@
  .ss-mod-preview-intro{flex-wrap:wrap}
 }
 @media print{.slide.L-canvas .fo{filter:none!important}}
+/* The directory summary has its own editable heading rule. */
+.slide.sd-summary .stitle::after{display:none}

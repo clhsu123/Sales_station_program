@@ -326,7 +326,8 @@ function profileCharts(deck,page,slide) {
       catAxisHidden:true,valAxisHidden:true,valGridLine:{style:'none'},
       showLegend:false,showTitle:false,showValue,dataLabelFormatCode:'General',dataLabelPosition:'outEnd',
       dataLabelColor:String(labels[0]?.color||'#172B53').replace(/^#/,''),
-      dataLabelFontBold:false,dataLabelFontSize:Math.min((labels[0]?.fs||16)*.75,series.length>1?8:11)
+      dataLabelFontBold:!!labels[0]?.bold,
+      dataLabelFontSize:labels[0]?.bold ? (labels[0].fs||16)*.75 : Math.min((labels[0]?.fs||16)*.75,series.length>1?8:11)
     };
     page.addChart(deck.ChartType.bar,data,opts);
     charts.push({b,bars,labels:showValue?labels:[]});

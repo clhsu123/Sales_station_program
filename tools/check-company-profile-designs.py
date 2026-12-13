@@ -32,11 +32,28 @@ def test(browser, region):
       if(repaired.data.objs.some(o=>o.sourceTableCell && o.h<12))throw new Error('Collapsed row after restyle');
       const native= s.data.objs.filter(o=>o.profileRedraw && o.type!=='image');
       if (!native.length) throw new Error('AndeSysC diagram still flattened');
+      const D=APP.storyDesign;
+      for(const page of [15, 16, 54, 73, 79, 96, 111, 123, 192, 217, 237, 267, 270, 307, 344, 345]){
+        const source=c.slides[page-1], original=JSON.stringify(source);
+        for(const {n} of D.themes){
+          const styled=D.apply(source,n,true);
+          const nodes=styled.data.objs.filter(o=>!o.hidden && o.op!==0);
+          const text=nodes.map(o=>o.text?.en||'').join('');
+          if(page===96 && (!text.includes('✓') || text.includes('ü')))throw Error('Checkmark regression');
+          if([267,270,307].includes(page) && !nodes.some(o=>o.profileRedraw&&o.type==='line'))
+            throw Error('Flattened figure '+page);
+          if(page>=344 && nodes.filter(o=>o.benchmarkValue).length!==4)
+            throw Error('Benchmark bars '+page);
+          if(page===345 && !text.includes('5.50'))throw Error('Lost source note');
+          if(JSON.stringify(D.apply(styled,0))!==original || JSON.stringify(source)!==original)
+            throw Error('Restore failed on page '+page+' design '+n);
+        }
+      }
       return [c.slides.length,c.slides.filter(o=>o.hidden).length,
               c.slides.flatMap(s=>s.data.objs).filter(o=>o.chartData).length,
               c.slides.filter(s=>s.data.objs.some(o=>o.profileRedraw)).length];
     }""")
-    assert measures == [357, 25, 19, 22], measures
+    assert measures == [357, 25, 19, 25], measures
     page.locator('[data-profile-hidden]').check()
     assert '357' in page.locator('[data-profile-export]').inner_text()
     page.locator('[data-profile-hidden]').uncheck()
