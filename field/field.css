@@ -136,3 +136,8 @@ li time { text-align: right; }
   .actions button { flex: 1; min-width: 0; padding: 0 6px; }
   .heading button { padding: 0 9px; }
 }
+
+#conflict { width: min(92vw,520px); border: none; border-radius: 16px; padding: 22px; color: inherit; }
+#conflict::backdrop { background: #061d29a6; }
+#conflict h3 { margin: 16px 0 4px; font-size: 15px; }
+#conflict p { margin: 8px 0; overflow-wrap: anywhere; }

@@ -95,5 +95,13 @@
       </div>
     </aside>
   </main>
+  <dialog id="conflict" aria-labelledby="resolve-title">
+    <h2 id="resolve-title">另一個分頁已修改這筆速記</h2>
+    <p>請 Eric 核對兩個版本。本頁內容暫存為未完成草稿，沒有覆蓋原筆。</p>
+    <h3>裝置現有版本</h3><p id="storedVersion"></p>
+    <h3>本頁修改</h3><p id="tabVersion"></p>
+    <div class="actions"><button id="keepStored">回到原筆</button>
+      <button id="keepBoth" class="primary">另存本頁草稿</button></div>
+  </dialog>
 </body>
 </html>

@@ -1,6 +1,6 @@
 // Cache only this editor. No drafts, review pages, attachments, or other workspaces.
 const scope = self.registration.scope;
-const name = 'andes-field-v1:' + scope;
+const name = 'andes-field-v2:' + scope;
 const files = new Map([
   ['index.html', 'text/html'], ['field.css', 'text/css'],
   ['transfer.js', 'javascript'], ['capture.js', 'javascript']

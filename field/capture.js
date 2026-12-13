@@ -6,6 +6,12 @@ const labels = { follow: '待草擬', network: '留人脈', skip: '不追' };
 const prefix = 'andes:field:ipad:v1:';
 const selected = prefix + 'selected';
 const rows = new Map();
+// Compare the bytes this tab read, including incomplete edits. A newer timestamp
+// alone must never determine which draft wins.
+const baselines = new Map();
+const rowKey = id => prefix + 'row:' + id;
+const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)),
+  n => n.toString(16).padStart(2, '0')).join('');
 let active;
 let onlyFollow = false;
 
@@ -19,7 +25,9 @@ function readStorage() {
     for (const key of Object.keys(localStorage)) {
       if (!key.startsWith(prefix + 'row:')) continue;
       try {
-        const { record, complete } = JSON.parse(localStorage.getItem(key));
+        const raw = localStorage.getItem(key);
+        const { record, complete } = JSON.parse(raw);
+        baselines.set(record.id, raw);
         if (!record || typeof complete !== 'boolean' || key !== prefix + 'row:' + record.id ||
             !/^[\w-]{1,80}$/.test(record.id) || !['', 'card', 'encounter'].includes(record.kind) ||
             [...inputs, 'decision', 'updatedAt'].some(field => typeof record[field] !== 'string')) throw Error();
@@ -35,11 +43,64 @@ function readStorage() {
   }
 }
 
+function describe(row) {
+  if (!row) return '原筆已不在裝置上';
+  const r = row.record;
+  return [r.updatedAt, r.company, r.contact, r.interest, labels[r.decision],
+    r.nextStep, r.due].filter(Boolean).join(' · ');
+}
+
+function resolveConflict(stored, proposed, savedKey) {
+  const id = proposed.record.id;
+  const tempKey = savedKey || prefix + 'conflict:' + newId();
+  const draft = {record: proposed.record, complete: false};
+  localStorage.setItem(tempKey, JSON.stringify(draft));
+  const panel = $('conflict');
+  $('storedVersion').textContent = describe(stored);
+  $('tabVersion').textContent = describe(proposed);
+  $('keepStored').disabled = !stored;
+  const resolve = keepBoth => {
+    // Reload the latest record instead of writing back either stale snapshot.
+    const raw = localStorage.getItem(rowKey(id));
+    if (raw !== (stored ? JSON.stringify(stored) : null)) {
+      panel.close();
+      resolveConflict(raw ? JSON.parse(raw) : null, draft);
+      localStorage.removeItem(tempKey);
+      return;
+    }
+    if (stored) {
+      rows.set(id, stored);
+      baselines.set(id, raw);
+    } else rows.delete(id);
+    if (keepBoth) {
+      const copy = {record: {...draft.record, id: newId()}, complete: false};
+      if (!persist(copy)) return;
+      openRow(copy);
+    } else openRow(stored);
+    localStorage.removeItem(tempKey);
+    panel.close();
+    recoverConflict();
+  };
+  $('keepStored').onclick = () => resolve(false);
+  $('keepBoth').onclick = () => resolve(true);
+  panel.oncancel = event => event.preventDefault();
+  panel.showModal();
+}
+
 function persist(row) {
-  rows.set(row.record.id, row);
+  const id = row.record.id;
+  const key = rowKey(id);
   try {
-    localStorage.setItem(prefix + 'row:' + row.record.id, JSON.stringify(row));
-    localStorage.setItem(selected, row.record.id);
+    const current = localStorage.getItem(key);
+    if (current !== (baselines.get(id) ?? null)) {
+      resolveConflict(current ? JSON.parse(current) : null, row);
+      return 'conflict';
+    }
+    const raw = JSON.stringify(row);
+    localStorage.setItem(key, raw);
+    baselines.set(id, raw);
+    localStorage.setItem(selected, id);
+    rows.set(id, row);
     return true;
   } catch {
     warn('本機儲存失敗。此筆暫留畫面，完成後請下載單筆草稿。');
@@ -105,7 +166,7 @@ function openRow(row) {
 }
 
 function newRow(source) {
-  const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
+  const id = newId();
   onlyFollow = false;
   openRow({ record: { id, kind: '', company: source?.company || '', contact: source?.contact || '' }, complete: false });
   if (source) autosave();
@@ -121,7 +182,9 @@ function snapshot(kind) {
 function autosave() {
   active = { record: snapshot(active.record.kind), complete: false };
   $('error').hidden = true;
-  $('status').textContent = persist(active) ? '草稿已自動存到本機' : '尚未存到本機';
+  const saved = persist(active);
+  if (saved === 'conflict') return;
+  $('status').textContent = saved ? '草稿已自動存到本機' : '尚未存到本機';
   renderActions();
   renderList();
 }
@@ -139,6 +202,7 @@ function finish(kind) {
   }
   active = { record, complete: true };
   const stored = persist(active);
+  if (stored === 'conflict') return;
   if (record.decision !== 'follow') onlyFollow = false;
   openRow(active);
   $('status').textContent = !stored ? '尚未存到本機' : kind === 'card' ? '已存為名片，未記為接觸' :
@@ -172,7 +236,7 @@ async function offlineStatus() {
     const registration = await navigator.serviceWorker.register('./sw.js', { scope: './' });
     await navigator.serviceWorker.ready;
     if (!registration.active || registration.scope !== new URL('./', location.href).href) throw Error();
-    const cache = await caches.open('andes-field-v1:' + registration.scope);
+    const cache = await caches.open('andes-field-v2:' + registration.scope);
     const entries = await Promise.all(['index.html', 'field.css', 'capture.js', 'transfer.js'].map(name => cache.match(name)));
     if (entries.some(response => !response?.ok)) throw Error();
     $('offline').className = 'ready';
@@ -182,7 +246,17 @@ async function offlineStatus() {
   }
 }
 
+function recoverConflict() {
+  try {
+    const key = Object.keys(localStorage).find(k => k.startsWith(prefix+'conflict:'));
+    if (!key) return;
+    const proposed = JSON.parse(localStorage.getItem(key));
+    resolveConflict(rows.get(proposed.record.id), proposed, key);
+  } catch { warn('請確認裝置上的衝突草稿。'); }
+}
+
 const restored = readStorage();
 if (restored) openRow(restored);
 else newRow();
+recoverConflict();
 offlineStatus();
