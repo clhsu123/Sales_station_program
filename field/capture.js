@@ -61,6 +61,7 @@ function resolveConflict(stored, proposed, savedKey) {
   $('keepStored').disabled = !stored;
   const resolve = keepBoth => {
     // Reload the latest record instead of writing back either stale snapshot.
+    if (!localStorage.getItem(tempKey)) { location.reload(); return; }
     const raw = localStorage.getItem(rowKey(id));
     if (raw !== (stored ? JSON.stringify(stored) : null)) {
       panel.close();
@@ -234,9 +235,14 @@ $('download').onclick = () => {
 async function offlineStatus() {
   try {
     const registration = await navigator.serviceWorker.register('./sw.js', { scope: './' });
-    await navigator.serviceWorker.ready;
+    let timeout;
+    try {
+      await Promise.race([navigator.serviceWorker.ready, new Promise((_,reject) => {
+        timeout = setTimeout(() => reject(Error('Offline installation timed out')), 12000);
+      })]);
+    } finally { clearTimeout(timeout); }
     if (!registration.active || registration.scope !== new URL('./', location.href).href) throw Error();
-    const cache = await caches.open('andes-field-v2:' + registration.scope);
+    const cache = await caches.open('andes-field-v3:' + registration.scope);
     const entries = await Promise.all(['index.html', 'field.css', 'capture.js', 'transfer.js'].map(name => cache.match(name)));
     if (entries.some(response => !response?.ok)) throw Error();
     $('offline').className = 'ready';
@@ -251,7 +257,8 @@ function recoverConflict() {
     const key = Object.keys(localStorage).find(k => k.startsWith(prefix+'conflict:'));
     if (!key) return;
     const proposed = JSON.parse(localStorage.getItem(key));
-    resolveConflict(rows.get(proposed.record.id), proposed, key);
+    const current = localStorage.getItem(rowKey(proposed.record.id));
+    resolveConflict(current ? JSON.parse(current) : null, proposed, key);
   } catch { warn('請確認裝置上的衝突草稿。'); }
 }
 
