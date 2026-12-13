@@ -123,9 +123,23 @@ loads the [published catalog](shared-library/company-profile/catalog.js) on dema
 in both KR and JP, without a linked data folder. Use **Include hidden source pages**
 to browse all 357 slides, including the 25 pages hidden in the PowerPoint source.
 
-In a Master or customer deck, use **Add slide → Company Profile** to insert
-editable copies. Selected slides follow source order and carry their page and
-version. Inserted copies and images follow the deck's normal local save rules.
-The [editable PowerPoint](shared-library/company-profile/Andes-Company-Profile.pptx)
-is also available. **Open local catalog…** opens an alternate catalog JSON for
-the current session.
+- Use **Style** in the library or the Add Slide picker to compare ten designs.
+  Page previews and PPTX exports follow the selected style.
+- In a Master or customer deck, use **Add slide → Company Profile** to insert
+  editable copies. Each copy stores its design, source page and catalog version.
+  Use **Style** in the editor to restyle one or all Company Profile pages in the
+  current deck, and use **Modules** to edit its components.
+- **PPTX** exports the current page, filtered results or the catalog. Check
+  **Include hidden source pages** to export the original hidden pages with their
+  hidden flags. The supplied [Andes Signature PowerPoint](shared-library/company-profile/Andes-Company-Profile.pptx)
+  includes all 357 pages.
+
+The redesigned profile uses editable headings, groups, table cells and drawings.
+It rebuilds 24 source image placements on 22 slides as native components. All
+19 charts in the published PowerPoint retain their data in embedded Excel
+workbooks. Photos, logos, screenshots and remaining original artwork stay as
+individual pictures. **Open local catalog…** opens a different catalog for the
+current session.
+
+Run `python tools/check-company-profile-designs.py` with Playwright Chromium to
+check profile loading, style selection and an editable PPTX export offline.

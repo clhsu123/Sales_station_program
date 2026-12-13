@@ -187,7 +187,7 @@ function general(s,p){
   }
   if(extra.length)arr.splice(isBackground(arr[0])?1:0,0,...extra);
 }
-const safeFields=new Set('x y w h x1 x2 y1 y2 sourceArrowScale type kind line lw head tail shape fill font fs bold pad lh align valign color rad op text hfill bfill grp moduleLabel'.split(' '));
+const safeFields=new Set('x y w h x1 x2 y1 y2 sourceArrowScale type kind line lw head tail shape fill font fs bold pad padL rot lh align valign color rad op text hfill bfill grp moduleLabel'.split(' '));
 const eq=(a,b)=>a===b||JSON.stringify(a)===JSON.stringify(b);
 const valid=n=>Number.isInteger(n)&&n>=1&&n<=10;
 const number=s=>valid(s?.storyStyle?.number)?s.storyStyle.number:0;
@@ -216,7 +216,9 @@ function apply(slide,n,save=false){
   const before=save?new Map(s.data.objs.map(o=>[o.id,{...o}])):null;
   const originalBg=s.data.background;
   const sample=(s.storyFrom?.src||s.id)==='modular-p044'||(s.data.role==='modular-source'&&s.sourcePage===44);
-  if(!sample||!window.aspeedDesign||window.aspeedDesign(s,n)===false)general(s,themes[n-1]);
+  if((s.profileSource||s.profileFrom) && APP.profileLayout){
+    APP.profileLayout(s,themes[n-1],{mix,luminance,rich,paint});
+  }else if(!sample||!window.aspeedDesign||window.aspeedDesign(s,n)===false)general(s,themes[n-1]);
   if(save){
     const undo=[];
     for(const o of s.data.objs){

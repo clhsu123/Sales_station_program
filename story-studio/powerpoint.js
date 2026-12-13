@@ -124,7 +124,7 @@ function storyConnector(nv,o,c,g) {
 
 // Use the browser's actual line breaks and inline spans. Each text box remains
 // one editable shape, even with multiple paragraphs, font sizes or languages.
-function textLines(container) {
+function textLines(container,profile) {
   const range=document.createRange(), lines=[];
   const nodes=document.createTreeWalker(container,NodeFilter.SHOW_TEXT);
   while(nodes.nextNode()) {
@@ -157,7 +157,11 @@ function textLines(container) {
       }
       row.x=Math.min(row.x,r.x);row.right=Math.max(row.right,r.right);
       if(size>row.size){row.size=size;row.cy=cy;}
-      row.runs.push({...fmt,text:node.data.slice(start,end).replace(/[\r\n]/g,'')});
+      const raw=node.data.slice(start,end);
+      // DrawingML preserves every space, whereas the original profile uses
+      // white-space:normal in some captions to collapse manual alignment pads.
+      const text=profile&&style.whiteSpace==='normal'?raw.replace(/[ \t\r\n]+/g,' '):raw.replace(/[\r\n]/g,'');
+      row.runs.push({...fmt,text});
       start=end;
     }
   }
@@ -171,20 +175,23 @@ function run(r,scale,op,lang) {
     '<a:latin typeface="'+face+'"/><a:ea typeface="'+asian+'"/><a:cs typeface="'+face+
     '"/></a:rPr><a:t>'+xml(r.text)+'</a:t></a:r>';
 }
-function body(el,outer,o,lang,table=false){
-  const rows=textLines(el);
+function body(el,outer,o,lang,table=false,profile=false){
+  const rows=textLines(el,profile);
   const tag=table?'a:txBody':'p:txBody';
   if(!rows.length) return table?'<a:txBody><a:bodyPr/><a:p/></a:txBody>':'';
   const r=outer.getBoundingClientRect();
   const middle=(rows[0].cy+rows.at(-1).cy)/2-r.top;
-  const shift=middle*2-r.height;
+  const span=rows.at(-1).cy-rows[0].cy+(rows[0].size+rows.at(-1).size)*.57;
+  const bounded=profile&&['table-cell','shape-with-text'].includes(o.sourcePrimitive);
+  const fit=bounded?Math.min(1,r.height/Math.max(1,span)):1;
+  const shift=bounded&&span+Math.abs(middle*2-r.height)>r.height?0:middle*2-r.height;
   let content='';
   rows.forEach((row,index)=>{
     const align=({center:'ctr',right:'r',end:'r'})[row.align]||'l';
     const inset=align==='r'? Math.max(0,r.right-row.right) : Math.max(0,row.x-r.left);
     const indent=align==='ctr'?'':(align==='r'?' marR="':' marL="')+emu(inset)+'"';
-    const line=index?row.cy-rows[index-1].cy:row.size*1.12;
-    const scale=Math.min(1,Math.max(.55,(r.width-(align==='ctr'?0:inset))/Math.max(1,row.right-row.x)));
+    const line=(index?row.cy-rows[index-1].cy:row.size*1.12)*fit;
+    const scale=Math.min(fit,Math.max(.55,(r.width-(align==='ctr'?0:inset))/Math.max(1,row.right-row.x)));
     content+='<a:p><a:pPr algn="'+align+'"'+indent+'><a:lnSpc><a:spcPts val="'+
       Math.max(1,points(line))+'"/></a:lnSpc><a:spcBef><a:spcPts val="0"/></a:spcBef>'+
       '<a:spcAft><a:spcPts val="0"/></a:spcAft><a:buNone/></a:pPr>'+
@@ -217,6 +224,7 @@ async function picture(ctx,nv,img,b,o){
   let path=ctx.media.get(src);
   if(!path){
     let data=src, ext=/^data:image\/(png|jpeg|gif);base64,/i.exec(src)?.[1];
+    if(/^data:image\/jpeg;base64,R0lGOD[dl]/i.test(src))ext='gif';
     if (!ext) {
       const c=document.createElement('canvas');
       c.width=img.naturalWidth;c.height=img.naturalHeight;
@@ -273,12 +281,72 @@ function group(ctx,objects){
   }).join('');
 }
 
+// Company Profile charts retain the imported series on the first grid line.
+// Rebuild the plot and its value labels as a live PowerPoint chart. Keep the
+// surrounding axis labels, legends and annotations as selectable slide groups.
+// Incomplete or user-modified plots fall back to their actual canvas shapes.
+function profileCharts(deck,page,slide) {
+  const charts=[];
+  if(!slide.profileSource) return charts;
+  const objs=slide.data.objs;
+  for(const root of objs.filter(o=>o.chartData&&o.grp)){
+    const {direction,series,minimum,maximum,majorUnit}=root.chartData;
+    const members=objs.filter(o=>o.grp===root.grp);
+    const axes=members.filter(o=>o.sourcePrimitive==='chart-axis');
+    const bars=members.filter(o=>o.chartValue!=null);
+    if(!['col','bar'].includes(direction)||!Array.isArray(series)||!series.length||!bars.length||
+      axes.length<2||members.some(o=>o.hidden||o.op===0)||!(maximum>minimum)) continue;
+    const count=series[0]?.values?.length;
+    if(!count||!series.every(s=>Array.isArray(s.categories)&&Array.isArray(s.values)&&
+        s.values.length===count&&s.values.every(v=>v==null||Number.isFinite(v)))) continue;
+    const expected=series.flatMap(s=>s.values).filter(v=>v!=null);
+    if(expected.length!==bars.length||!bars.every(o=>series.some(s=>s.name===o.chartSeries&&
+      s.values[o.chartCategoryIndex??s.categories.indexOf(o.chartCategory)]===o.chartValue))) continue;
+    const labels=bars.map(o=>members[members.indexOf(o)+1]);
+    const showValue=series[0].categories.length>0;
+    if(showValue && !labels.every((o,j)=>o?.text!=null &&
+      APP.plainText(APP.i18n.tx(o.text,'en')).trim()===String(bars[j].chartValue))) continue;
+    const b=bounds(axes.flatMap(l=>[rect(l.x1,l.y1,0,0),rect(l.x2,l.y2,0,0)]));
+    if(!(b.w>0&&b.h>0))continue;
+    const horizontal=direction==='bar';
+    const thickness=horizontal?bars[0].h:bars[0].w;
+    const gap=(horizontal?b.h:b.w)/count/thickness-series.length;
+    // StackSafe has no categories. PptxGenJS 4 drops empty strings from the
+    // workbook's shared string table while still indexing them in the cells.
+    // Keep blank slots in that table without inventing visible labels.
+    const data=series.map(s=>({name:String(s.name),values:s.values.slice(),
+      labels:s.values.map((_,k)=>String(s.categories[k]??'')||' ')}));
+    const chartColors=series.map(s=>String(bars.find(o=>o.chartSeries===s.name)?.fill||s.color).replace(/^#/,''));
+    if(!chartColors.every(c=>/^[0-9a-f]{6}$/i.test(c)))continue;
+    const opts={
+      objectName:data.map(s=>s.name).join(' / '),x:b.x/96,y:b.y/96,w:b.w/96,h:b.h/96,
+      layout:{x:0,y:0,w:1,h:1},barDir:direction,barGrouping:'clustered',
+      barGapWidthPct:Math.max(0,Math.min(500,Math.round(100*gap))),chartColors,
+      valAxisMinVal:minimum,valAxisMaxVal:maximum,valAxisMajorUnit:majorUnit,
+      catAxisHidden:true,valAxisHidden:true,valGridLine:{style:'none'},
+      showLegend:false,showTitle:false,showValue,dataLabelFormatCode:'General',dataLabelPosition:'outEnd',
+      dataLabelColor:String(labels[0]?.color||'#172B53').replace(/^#/,''),
+      dataLabelFontBold:false,dataLabelFontSize:Math.min((labels[0]?.fs||16)*.75,series.length>1?8:11)
+    };
+    page.addChart(deck.ChartType.bar,data,opts);
+    charts.push({b,bars,labels:showValue?labels:[]});
+  }
+  return charts;
+}
+
 async function nativeSlide(ctx,root,slide,lang){
   const objects=[], objs=slide.data.objs||[];
   const entries=[...root.querySelectorAll(':scope > .fo[data-fi]')];
   // Measure the local text inset before PowerPoint applies the rotation.
   for(const el of entries) if(objs[el.dataset.fi]?.rot) el.style.transform='none';
-  const place=(code,b,o)=>objects.push({code,b,group:o.type==='table'?null:o.grp,label:o.moduleLabel});
+  const place=(code,b,o)=>{
+    // Source tables are drawn cell-by-cell to preserve spanning cells and
+    // individual borders. Keep each complete table movable as a unit.
+    const cell=slide.profileSource && o.sourceShapeId!=null &&
+      (o.sourcePrimitive==='table-cell'||o.sourcePrimitive==='table-cell-border');
+    const key=o.grp||(cell?'Table '+o.sourceShapeId:null);
+    objects.push({code,b,group:o.type==='table'?null:key,label:o.moduleLabel||key});
+  };
   // Legacy canvas pages have a separate footer, including its own light
   // backing. Keep it behind brand marks when the rest of the slide is dark.
   const footer=root.querySelector(':scope > .ft');
@@ -297,6 +365,11 @@ async function nativeSlide(ctx,root,slide,lang){
   for (const el of entries){
     const o=objs[el.dataset.fi];
     if(!o||o.op===0||o.hidden)continue;
+    if(ctx.chartObjects.has(o)){
+      const chart=ctx.chartObjects.get(o);
+      if(chart)place(chart.code,chart.b,{});
+      continue;
+    }
     const name=o.name||o.moduleLabel||o.type;
     const nv=nativeName(++ctx.id,name);
     if(o.type==='line'){
@@ -325,7 +398,7 @@ async function nativeSlide(ctx,root,slide,lang){
       const svg=el.querySelector('.fo-svg > *'),css=getComputedStyle(svg||el);
       const paint=color(svg?css.fill:css.backgroundColor,o.op)+stroke(o,svg?css.stroke:css.borderLeftColor);
       const inner=el.querySelector('.fo-t');
-      place(shape(nv,b,o,geometry(o,svg,b),paint,inner?body(inner,el,o,lang):''),b,o);
+      place(shape(nv,b,o,geometry(o,svg,b),paint,inner?body(inner,el,o,lang,false,!!slide.profileSource):''),b,o);
     }
   }
   return group(ctx,objects);
@@ -349,8 +422,21 @@ async function build(items,progress){
   const fallback=items.filter(item=>item.slide.layout!=='canvas').length;
   if(fallback)await prepareFallback(fallback);
   const deck=new window.PptxGenJS();
-  deck.layout='LAYOUT_WIDE';deck.title='Success stories';deck.author='Andes Sales Studio';
-  for (const item of items) deck.addSlide();
+  deck.layout='LAYOUT_WIDE';deck.author='Andes Sales Studio';
+  deck.title=items.every(({slide})=>slide.profileSource)?'Company Profile':'Success stories';
+  const charts=items.map(({slide,story})=>{
+    const page=deck.addSlide();
+    if(slide.profileSource&&slide.hidden)page.hidden=true;
+    // Notes may be private on an inserted copy. Read only the published
+    // catalog itself and only when exporting the profile library directly.
+    const published=window.ANDES_COMPANY_PROFILE;
+    if(slide.profileSource&&story.kind==='company-profile'&&story.id===published?.id){
+      const source=published.slides[slide.profileSource.page-1];
+      // PowerPoint soft returns in the source may be U+000B, not legal XML.
+      if(source?.id===slide.id&&source.notes?.en)page.addNotes(source.notes.en.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'\n'));
+    }
+    return profileCharts(deck,page,slide);
+  });
   const zip=await window.JSZip.loadAsync(await deck.write({outputType:'arraybuffer'}));
   const stage=document.createElement('div');
   stage.setAttribute('aria-hidden','true');
@@ -359,7 +445,21 @@ async function build(items,progress){
   const media=new Map();
   try {
     for (const [i,{slide,story,lang}] of items.entries()){
-      const n=i+1,ctx={id:1,links:[],media,zip};
+      const n=i+1,ctx={id:1,links:[],media,zip,chartObjects:new Map()};
+      const page='ppt/slides/slide'+n+'.xml',rels='ppt/slides/_rels/slide'+n+'.xml.rels';
+      let source=await read(zip,page);
+      // Reinsert chart frames in drawing order, keeping the package's original
+      // relationships to the embedded Excel workbooks and chart caches.
+      if(charts[i].length){
+        let index=0;
+        source=source.replace(/<p:graphicFrame>[\s\S]*?<\/p:graphicFrame>/g,code=>{
+          const chart=charts[i][index++];
+          ctx.id=Math.max(ctx.id,Number(code.match(/<p:cNvPr id="(\d+)"/)[1]));
+          for(const o of [...chart.bars,...chart.labels])ctx.chartObjects.set(o,null);
+          ctx.chartObjects.set(chart.bars[0],{b:chart.b,code});
+          return '';
+        });
+      }
       stage.innerHTML=APP.renderSlide(slide,{case:story,lang,page:n,storyReady:true});
       const root=stage.firstElementChild;
       await document.fonts.ready;
@@ -370,9 +470,8 @@ async function build(items,progress){
         img.src=await window.htmlToImage.toPng(root,{width:1280,height:720,pixelRatio:1.5});
         content=await picture(ctx,nativeName(++ctx.id,'Custom layout image'),img,rect(0,0,1280,720),{});
       }
-      const page='ppt/slides/slide'+n+'.xml',rels='ppt/slides/_rels/slide'+n+'.xml.rels';
       const bg=color(slide.data.background||getComputedStyle(root).backgroundColor);
-      zip.file(page,(await read(zip,page))
+      zip.file(page,source
         .replace('<p:spTree>',()=>'<p:bg><p:bgPr>'+bg+'</p:bgPr></p:bg><p:spTree>')
         .replace('</p:spTree>',()=>content+'</p:spTree>'));
       zip.file(rels,(await read(zip,rels)).replace('</Relationships>',()=>ctx.links.join('')+'</Relationships>'));
