@@ -39,12 +39,12 @@ function color(c, op=1) {
   const alpha=op<1?'<a:alpha val="'+Math.round(op*100000)+'"/>':'';
   return '<a:solidFill><a:srgbClr val="'+c.toUpperCase()+'">'+alpha+'</a:srgbClr></a:solidFill>';
 }
-function stroke(o,c,con=false) {
+function stroke(o,c,con=false,endSize='lg') {
   const width = o.lw || (con ? 2 : 0);
   if (!width) return '<a:ln><a:noFill/></a:ln>';
   const dash=({dash:'dash',dot:'sysDot',dashdot:'dashDot',long:'lgDash'})[o.dash]||'solid';
   const end = (k,type) => !type || type==='none' ? '' :
-    '<a:'+k+'End type="'+({open:'arrow',oval:'oval'}[type]||'triangle')+'" w="lg" len="lg"/>';
+    '<a:'+k+'End type="'+({open:'arrow',oval:'oval'}[type]||'triangle')+'" w="'+endSize+'" len="'+endSize+'"/>';
   return '<a:ln w="'+emu(width)+'" cap="rnd">'+color(c,o.op)+'<a:prstDash val="'+dash+'"/><a:round/>'+
     end('head',o.head)+end('tail',o.tail)+'</a:ln>';
 }
@@ -95,10 +95,31 @@ function shape(nv,b,o,geom,paint,text='') {
   return '<p:sp><p:nvSpPr>'+nv+'<p:cNvSpPr'+(o.type==='text'?' txBox="1"':'')+'/>'+
     '<p:nvPr/></p:nvSpPr><p:spPr>'+xfrm(b,o)+geom+paint+'</p:spPr>'+text+'</p:sp>';
 }
-function connector(nv,b,o,c,p,q){
+function connector(nv,b,o,c,p,q,endSize){
   const flip=(p[0]>q[0]?' flipH="1"':'')+(p[1]>q[1]?' flipV="1"':'');
   return '<p:cxnSp><p:nvCxnSpPr>'+nv+'<p:cNvCxnSpPr/><p:nvPr/></p:nvCxnSpPr><p:spPr>'+
-    xfrm(b,o,flip)+preset('line')+stroke(o,c,true)+'</p:spPr></p:cxnSp>';
+    xfrm(b,o,flip)+preset('line')+stroke(o,c,true,endSize)+'</p:spPr></p:cxnSp>';
+}
+
+// The story renderer has already trimmed and routed the line in canvas space.
+// Keep the ends attached to one editable object, including on curved routes.
+function storyConnector(nv,o,c,g) {
+  const pts=g.points;
+  const b=bounds(pts.map(p=>rect(...p,0,0)));
+  const line={...o,lw:g.width,head:g.head,tail:g.tail};
+  if(pts.length===2) return {b, code:connector(nv,b,line,c,pts[0],pts[1],'sm')};
+
+  // A preset elbow or arc may re-route when opened in Office. An unfilled
+  // DrawingML path preserves the source bends or Bézier handles exactly.
+  const pt=([x,y])=>'<a:pt x="'+emu(x-b.x)+'" y="'+emu(y-b.y)+'"/>';
+  const route=g.kind==='curve'
+    ? '<a:cubicBezTo>'+pts.slice(1).map(pt).join('')+'</a:cubicBezTo>'
+    : pts.slice(1).map(p=>'<a:lnTo>'+pt(p)+'</a:lnTo>').join('');
+  const w=Math.max(1,emu(b.w)),h=Math.max(1,emu(b.h));
+  const geom='<a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l="l" t="t" r="r" b="b"/>'+
+    '<a:pathLst><a:path w="'+w+'" h="'+h+'" fill="none"><a:moveTo>'+pt(pts[0])+'</a:moveTo>'+
+    route+'</a:path></a:pathLst></a:custGeom>';
+  return {b,code:shape(nv,b,line,geom,'<a:noFill/>'+stroke(line,c,true,'sm'))};
 }
 
 // Use the browser's actual line breaks and inline spans. Each text box remains
@@ -279,7 +300,14 @@ async function nativeSlide(ctx,root,slide,lang){
     const name=o.name||o.moduleLabel||o.type;
     const nv=nativeName(++ctx.id,name);
     if(o.type==='line'){
-      const {pts}=APP.OBJ_GEOM.lineGeom(objs,o), c=getComputedStyle(el.querySelector('path:not(.fo-hit)')).stroke;
+      const c=getComputedStyle(el.querySelector('path:not(.fo-hit)')).stroke;
+      if(el.dataset.storyArrow){
+        const routed=JSON.parse(el.dataset.storyArrow);
+        const {code,b}=storyConnector(nv,o,c,routed);
+        place(code,b,o);
+        continue;
+      }
+      const {pts}=APP.OBJ_GEOM.lineGeom(objs,o);
       for(let i=1;i<pts.length;i++){
         const p=pts[i-1],q=pts[i],b=bounds([rect(...p,0,0),rect(...q,0,0)]);
         const seg={...o,head:i===1?o.head:null,tail:i===pts.length-1?o.tail:null};

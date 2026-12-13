@@ -100,7 +100,12 @@ asks before inserting a full-slide picture. Keep source confidentiality marks
 and check the audience before sharing. PowerPoint edits stay in the exported
 file. For later editing in Sales Station, keep the Studio JSON or original deck.
 
-The [PowerPoint downloads](https://github.com/clhsu123/Sales_station_program/releases/tag/story-designs-v1)
+Success Story connectors use small open tips and inset ends across all ten
+designs. Short connectors have smaller insets, and junctions keep their
+connections. The same rules apply to linked story copies in customer and
+Master decks. Arrows embedded in source pictures follow the picture itself.
+
+The [PowerPoint downloads](https://github.com/clhsu123/Sales_station_program/releases/tag/story-designs-v2)
 include a ten-page style comparison and one complete deck per design. The
 application generates PPTX files locally and can run without those downloads.
 The complete package rebuilds 26 unavailable legacy illustrations on 20 pages
